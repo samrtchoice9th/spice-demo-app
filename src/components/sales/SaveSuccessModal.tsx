@@ -54,7 +54,7 @@ export const SaveSuccessModal: React.FC<SaveSuccessModalProps> = ({
     onClose();
   };
 
-  const receiptText = `*AK SPICE TRADING*\nDate: ${dateStr} ${timeStr}\n${label}\n---------------\n${
+  const receiptText = `*SPICE PVT LTD*\nDate: ${dateStr} ${timeStr}\n${label}\n---------------\n${
     savedRows.map(r => `${r.name} x${r.qty} = Rs.${r.total.toFixed(2)}`).join('\n')
   }\n---------------\nTotal: Rs.${grandTotal.toFixed(2)}${
     paidAmount > 0 ? `\nPaid: Rs.${paidAmount.toFixed(2)}` : ''

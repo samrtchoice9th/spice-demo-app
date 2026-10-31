@@ -2,7 +2,7 @@ import { jsPDF } from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import { DayBookAccount, DayBookEntry, LedgerRow } from '@/services/dayBookService';
 
-const SHOP_NAME = 'AK SPICE TRADING';
+const SHOP_NAME = 'SPICE PVT LTD';
 const SHOP_ADDRESS = '86, In Front of Tile Factory, Mahiyangana';
 const SHOP_PHONE = '0773962001';
 
