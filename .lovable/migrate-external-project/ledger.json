@@ -1,0 +1,13 @@
+[
+  {"capability": "code", "source": "Vite + React Router SPA", "outcome": "migrate", "status": "done", "next_action": "none"},
+  {"capability": "schema", "source": "24 historical migrations", "outcome": "migrate", "status": "done", "next_action": "consolidated final schema applied; single shop 'Ak Spice' seeded"},
+  {"capability": "records", "source": "old backend database", "outcome": "migrate", "status": "pending", "next_action": "user to provide CSV/JSON exports of products, receipts, receipt_items, customers, suppliers, payments, accounts, day_book_entries, day_book_closures"},
+  {"capability": "auth identities", "source": "email/password users", "outcome": "migrate", "status": "pending", "next_action": "users sign up again with same email; owner email smartchoice9thmile@gmail.com becomes super admin, others staff"},
+  {"capability": "authorization", "source": "user_roles + shop_members + RLS", "outcome": "migrate", "status": "done", "next_action": "verify with real signed-in user"},
+  {"capability": "manage-receipt backend function", "source": "edge function", "outcome": "migrate", "status": "done", "next_action": "now /api/manage-receipt server route; verify a sale save when signed in"},
+  {"capability": "uploaded file bytes", "source": "none", "outcome": "n/a", "status": "verified", "next_action": "none"},
+  {"capability": "PWA offline service worker", "source": "vite-plugin-pwa", "outcome": "not migrated", "status": "pending", "next_action": "re-add only if user wants installable offline app"},
+  {"capability": "Capacitor Android shell / RawBT printing", "source": "capacitor", "outcome": "preserve code", "status": "unverified", "next_action": "native build is outside Lovable"},
+  {"capability": "secrets", "source": "none user-owned", "outcome": "n/a", "status": "verified", "next_action": "none"},
+  {"capability": "verification", "source": "-", "outcome": "-", "status": "partial", "next_action": "sign-in page and API auth check verified; signed-in flows pending first user"}
+]
