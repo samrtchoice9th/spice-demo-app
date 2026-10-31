@@ -51,7 +51,7 @@ const CustomerDetail = () => {
     navigate('/customers');
   };
 
-  const reminderMessage = `Dear ${customer.name}, you have a pending amount of Rs.${totalDue.toFixed(2)}. Please settle at your earliest convenience. - AK SPICE`;
+  const reminderMessage = `Dear ${customer.name}, you have a pending amount of Rs.${totalDue.toFixed(2)}. Please settle at your earliest convenience. - SPICE PVT LTD`;
 
   return (
     <div className="p-1 sm:p-4 pb-20">

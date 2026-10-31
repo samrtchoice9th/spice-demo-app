@@ -14,7 +14,7 @@ export const getInvoiceNumber = (receipt: { id?: string; invoiceNumber?: string 
 };
 
 const SHOP_INFO = {
-  name: 'AK SPICE TRADING',
+  name: 'SPICE PVT LTD',
   addressLines: ['86, In Front of Tile Factory', 'Mahiyangana'],
   phone: '0773962001',
 };
@@ -400,7 +400,7 @@ function generateESCPOSText(
   const CUT = ESC + 'i';
 
   let r = INIT;
-  r += CENTER + DBL_ON + BOLD_ON + (shop.name || 'AK SPICE TRADING').toUpperCase() + BOLD_OFF + DBL_OFF + '\n';
+  r += CENTER + DBL_ON + BOLD_ON + (shop.name || 'SPICE PVT LTD').toUpperCase() + BOLD_OFF + DBL_OFF + '\n';
   shop.addressLines.forEach(line => { r += CENTER + line + '\n'; });
   if (shop.phone) r += CENTER + `Mob: ${shop.phone}\n`;
   r += '--------------------------------\n';

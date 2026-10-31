@@ -60,7 +60,7 @@ const Dashboard = () => {
       )}
 
       <div className="bg-card rounded-lg shadow-lg p-3 sm:p-6 border border-border">
-        <h2 className="text-base sm:text-xl font-semibold text-foreground mb-2 sm:mb-4">Welcome to Ak Spice Management System</h2>
+        <h2 className="text-base sm:text-xl font-semibold text-foreground mb-2 sm:mb-4">Welcome to Spice Pvt Ltd Management System</h2>
         <p className="text-sm text-muted-foreground mb-4">
           Manage your spice business efficiently with our comprehensive system. Track sales, manage purchases, 
           monitor inventory, and generate receipts all in one place.

@@ -5,10 +5,10 @@ export const Route = createFileRoute("/auth")({
   ssr: false,
   head: () => ({
     meta: [
-      { title: "Sign in · AK Spice Trading" },
-      { name: "description", content: "Sign in to AK Spice Trading." },
-      { property: "og:title", content: "Sign in · AK Spice Trading" },
-      { property: "og:description", content: "Sign in to AK Spice Trading." },
+      { title: "Sign in · Spice Pvt Ltd" },
+      { name: "description", content: "Sign in to Spice Pvt Ltd." },
+      { property: "og:title", content: "Sign in · Spice Pvt Ltd" },
+      { property: "og:description", content: "Sign in to Spice Pvt Ltd." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
     ],

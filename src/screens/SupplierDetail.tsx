@@ -51,7 +51,7 @@ const SupplierDetail = () => {
     navigate('/suppliers');
   };
 
-  const reminderMessage = `Dear ${supplier.name}, we have a pending payment of Rs.${totalDue.toFixed(2)}. - AK SPICE`;
+  const reminderMessage = `Dear ${supplier.name}, we have a pending payment of Rs.${totalDue.toFixed(2)}. - SPICE PVT LTD`;
 
   return (
     <div className="p-1 sm:p-4 pb-20">
