@@ -8,3 +8,9 @@
 > Commits you push to the connected branch sync back to Lovable and show up in
 > the editor, so keep the branch in a working state.
 <!-- LOVABLE:END -->
+
+## Architecture rules
+- Screens live in `src/screens/` and are mounted by thin route files under `src/routes/_authenticated/` (client-only, `ssr: false`) because sessions live in browser storage.
+- Migrated screens navigate via `@/lib/router-compat` (TanStack-backed `useNavigate`/`NavLink`/`useParams`) so legacy call sites stay unchanged; never add react-router-dom.
+- Receipt/stock writes go through the `/api/manage-receipt` server route (`src/server/manage-receipt.server.ts`) using the admin client after verifying the bearer token, because they touch several tables atomically-ish across RLS.
+- Files headed `// @ts-nocheck` are migrated legacy code silenced against the strict tsconfig; remove the header when touching them substantially.
