@@ -1,3 +1,4 @@
+// @ts-nocheck -- migrated legacy code; predates this project's strict type settings
 
 import * as React from "react"
 

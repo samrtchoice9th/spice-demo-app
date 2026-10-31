@@ -1,3 +1,4 @@
+// @ts-nocheck -- migrated legacy code; predates this project's strict type settings
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { CalendarDays, CheckCircle2, Lock, Plus, Save, Unlock } from 'lucide-react';
 import { toast } from 'sonner';

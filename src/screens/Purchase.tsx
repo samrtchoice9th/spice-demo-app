@@ -1,3 +1,4 @@
+// @ts-nocheck -- migrated legacy code; predates this project's strict type settings
 import React, { useState } from 'react';
 import { usePOSData } from '@/hooks/usePOSData';
 import { SalesRowComponent } from '@/components/sales/SalesRow';

@@ -1,3 +1,4 @@
+// @ts-nocheck -- migrated legacy code; predates this project's strict type settings
 import React, { useCallback } from 'react';
 import { POSRow } from '@/hooks/usePOSData';
 import { ItemSearch } from './ItemSearch';

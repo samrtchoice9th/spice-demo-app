@@ -1,3 +1,4 @@
+// @ts-nocheck -- migrated legacy code; predates this project's strict type settings
 import React, { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';

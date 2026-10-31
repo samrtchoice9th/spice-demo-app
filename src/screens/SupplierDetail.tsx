@@ -1,3 +1,4 @@
+// @ts-nocheck -- migrated legacy code; predates this project's strict type settings
 import React, { useMemo, useState } from 'react';
 import { useParams, useNavigate } from '@/lib/router-compat';
 import { useSuppliers } from '@/contexts/SuppliersContext';

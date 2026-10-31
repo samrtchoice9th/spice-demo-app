@@ -10,7 +10,7 @@ import {
 export function useNavigate() {
   const navigate = useTsNavigate();
   return (to: string, opts?: { replace?: boolean }) =>
-    navigate({ to: to as never, replace: opts?.replace });
+    navigate({ to: to as never, replace: !!opts?.replace });
 }
 
 export function useParams<T extends Record<string, string | undefined>>(): T {
@@ -59,7 +59,7 @@ Link.displayName = "Link";
 export function Navigate({ to, replace }: { to: string; replace?: boolean }) {
   const navigate = useTsNavigate();
   useEffect(() => {
-    navigate({ to: to as never, replace });
+    navigate({ to: to as never, replace: !!replace });
   }, [navigate, to, replace]);
   return null;
 }

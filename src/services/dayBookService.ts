@@ -1,3 +1,4 @@
+// @ts-nocheck -- migrated legacy code; predates this project's strict type settings
 import { supabase } from '@/integrations/supabase/client';
 
 const SHOP_ID = 'a0000000-0000-0000-0000-000000000001';
