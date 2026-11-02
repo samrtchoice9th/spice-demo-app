@@ -44,7 +44,7 @@ export function ContactHistory({ kind, contactId }: { kind: "customer" | "suppli
   const fmtTime = (t?: string) => {
     if (!t) return "";
     const m = t.match(/(\d{1,2}):(\d{2})/);
-    return m ? `${m[1].padStart(2, "0")}:${m[2]}` : "";
+    return m ? `${(m[1] ?? "").padStart(2, "0")}:${m[2] ?? ""}` : "";
   };
   const typeLabel = kind === "customer" ? "Sale" : "Purchase";
 
