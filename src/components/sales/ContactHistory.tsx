@@ -40,33 +40,47 @@ export function ContactHistory({ kind, contactId }: { kind: "customer" | "suppli
     return () => { cancelled = true; };
   }, [kind, contactId]);
 
-  const fmt = (n: number) => Number(n).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const fmt = (n: number) => "Rs." + Number(n).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const fmtTime = (t?: string) => {
+    if (!t) return "";
+    const m = t.match(/(\d{1,2}):(\d{2})/);
+    return m ? `${m[1].padStart(2, "0")}:${m[2]}` : "";
+  };
+  const typeLabel = kind === "customer" ? "Sale" : "Purchase";
 
   return (
-    <div className="mt-2 border rounded-lg bg-card p-3 text-sm">
-      <div className="grid grid-cols-3 gap-2 mb-2">
-        <div><div className="text-xs text-muted-foreground">Total ({totals.count})</div><div className="font-semibold">{fmt(totals.total)}</div></div>
-        <div><div className="text-xs text-muted-foreground">Paid</div><div className="font-semibold">{fmt(totals.paid)}</div></div>
-        <div><div className="text-xs text-muted-foreground">Due</div><div className="font-semibold text-destructive">{fmt(totals.due)}</div></div>
+    <div className="mt-1 border rounded-md bg-card px-2 py-1.5 text-xs">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5">
+        <span><span className="text-muted-foreground">Bills </span><b>{totals.count}</b></span>
+        <span><span className="text-muted-foreground">Total </span><b>{fmt(totals.total)}</b></span>
+        <span><span className="text-muted-foreground">Paid </span><b className="text-primary">{fmt(totals.paid)}</b></span>
+        <span><span className="text-muted-foreground">Due </span><b className={totals.due > 0 ? "text-destructive" : ""}>{fmt(totals.due)}</b></span>
+        <button type="button" className="ml-auto text-primary underline"
+          onClick={() => navigate(`/${kind === "customer" ? "customers" : "suppliers"}/${contactId}`)}>
+          Full history
+        </button>
       </div>
       {rows === null ? (
-        <div className="text-muted-foreground text-xs">Loading…</div>
+        <div className="text-muted-foreground mt-1">Loading…</div>
       ) : rows.length === 0 ? (
-        <div className="text-muted-foreground text-xs">No previous transactions.</div>
+        <div className="text-muted-foreground mt-1">No previous transactions.</div>
       ) : (
-        <div className="max-h-40 overflow-y-auto divide-y">
-          {rows.map((r) => (
-            <div key={r.id} className="flex justify-between py-1 text-xs">
-              <span className="text-muted-foreground">{r.date} {r.time?.slice(0, 5)}</span>
-              <span>{fmt(r.total_amount)}{Number(r.due_amount) > 0 && <span className="text-destructive ml-2">due {fmt(r.due_amount)}</span>}</span>
-            </div>
-          ))}
+        <div className="mt-1 max-h-24 overflow-y-auto divide-y border-t">
+          {rows.map((r) => {
+            const due = Number(r.due_amount) > 0;
+            return (
+              <div key={r.id} className="flex items-center gap-2 py-0.5">
+                <span className="text-muted-foreground w-28 shrink-0">{r.date} {fmtTime(r.time)}</span>
+                <span className="rounded bg-secondary text-secondary-foreground px-1.5 text-[10px]">{typeLabel}</span>
+                <span className="ml-auto font-medium">{fmt(r.total_amount)}</span>
+                <span className={`rounded px-1.5 text-[10px] ${due ? "bg-destructive/10 text-destructive" : "bg-primary/10 text-primary"}`}>
+                  {due ? `Due ${fmt(r.due_amount)}` : "Paid"}
+                </span>
+              </div>
+            );
+          })}
         </div>
       )}
-      <button type="button" className="mt-2 text-xs text-primary underline"
-        onClick={() => navigate(`/${kind === "customer" ? "customers" : "suppliers"}/${contactId}`)}>
-        View full history
-      </button>
     </div>
   );
 }
