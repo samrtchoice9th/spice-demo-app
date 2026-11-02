@@ -1,4 +1,5 @@
 // @ts-nocheck -- migrated legacy code; predates this project's strict type settings
+import { ContactHistory } from '@/components/sales/ContactHistory';
 import React, { useState } from 'react';
 import { usePOSData } from '@/hooks/usePOSData';
 import { SalesRowComponent } from '@/components/sales/SalesRow';
@@ -35,6 +36,7 @@ const Purchase = () => {
 
       <div className="mb-3">
         <SupplierSelect selectedSupplier={selectedSupplier} onSelect={handleSupplierSelect} />
+        {selectedSupplier && <ContactHistory kind="supplier" contactId={selectedSupplier.id} />}
       </div>
 
       {isMobile ? (
