@@ -41,8 +41,8 @@ export function LaunchShowcase() {
             <video src={video.url} autoPlay loop playsInline controls={false} className="absolute inset-0 w-full h-full object-cover" />
             <div className="absolute inset-0 bg-gradient-to-t from-foreground/80 via-foreground/20 to-transparent" />
             <div key={i} className="absolute bottom-0 inset-x-0 p-6 sm:p-10 text-background animate-fade-in">
-              <h2 className="text-2xl sm:text-4xl font-bold">{slides[i].title}</h2>
-              <p className="mt-2 text-sm sm:text-lg opacity-90">{slides[i].text}</p>
+              <h2 className="text-2xl sm:text-4xl font-bold">{slides[i]?.title}</h2>
+              <p className="mt-2 text-sm sm:text-lg opacity-90">{slides[i]?.text}</p>
               <div className="flex gap-1.5 mt-4">
                 {slides.map((_, k) => (
                   <button key={k} aria-label={`Slide ${k + 1}`} onClick={() => setI(k)}
