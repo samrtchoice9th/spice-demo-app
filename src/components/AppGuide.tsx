@@ -51,7 +51,7 @@ export function AppGuide() {
     return () => window.removeEventListener('keydown', onKey);
   }, [open]);
 
-  const s = steps[i];
+  const s = steps[i] ?? steps[0]!;
   const Icon = s.icon;
 
   return (
