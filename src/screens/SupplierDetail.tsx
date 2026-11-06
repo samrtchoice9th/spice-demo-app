@@ -10,6 +10,7 @@ import { WhatsAppButton } from '@/components/WhatsAppButton';
 import { DueAlert } from '@/components/customers/DueAlert';
 import { PayDueDialog } from '@/components/customers/PayDueDialog';
 import { useToast } from '@/hooks/use-toast';
+import { PaymentHistoryTable } from '@/components/contacts/PaymentHistoryTable';
 
 const SupplierDetail = () => {
   const { id } = useParams<{ id: string }>();
@@ -99,6 +100,7 @@ const SupplierDetail = () => {
         )}
       </div>
 
+      <PaymentHistoryTable kind="supplier" contactId={supplier.id} />
       <h2 className="font-semibold text-foreground mb-2">Transactions</h2>
       {supplierReceipts.length === 0 ? (
         <p className="text-sm text-muted-foreground">No transactions yet</p>
