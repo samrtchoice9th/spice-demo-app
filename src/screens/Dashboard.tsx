@@ -4,8 +4,6 @@ import { ShoppingCart, Package, Warehouse, Receipt, AlertTriangle } from 'lucide
 import { useReceipts } from '@/contexts/ReceiptsContext';
 import { useInventory } from '@/contexts/InventoryContext';
 import { DashboardStats } from '@/components/DashboardStats';
-import { LaunchShowcase } from '@/components/LaunchShowcase';
-import { AppGuide } from '@/components/AppGuide';
 
 const Dashboard = () => {
   const { receipts, loading: receiptsLoading } = useReceipts();
@@ -44,8 +42,6 @@ const Dashboard = () => {
   return (
     <div className="flex-1 p-3 sm:p-6 lg:p-8">
       <h1 className="text-lg sm:text-2xl font-bold text-center mb-4 sm:mb-8 text-foreground">Dashboard</h1>
-      <LaunchShowcase />
-      <AppGuide />
       <DashboardStats stats={stats} />
 
       {overdueInfo.count > 0 && (
