@@ -100,7 +100,7 @@ const CustomerDetail = () => {
         )}
       </div>
 
-      <PaymentHistoryTable kind="customer" contactId={customer.id} />
+      <PaymentHistoryTable kind="customer" contactId={customer.id} contactName={customer.name} phone={customer.whatsapp_number || customer.phone} />
       <h2 className="font-semibold text-foreground mb-2">Transactions</h2>
       {customerReceipts.length === 0 ? (
         <p className="text-sm text-muted-foreground">No transactions yet</p>

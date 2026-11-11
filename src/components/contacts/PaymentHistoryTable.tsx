@@ -1,10 +1,16 @@
 import { useEffect, useMemo, useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useReceipts } from '@/contexts/ReceiptsContext';
+import { Button } from '@/components/ui/button';
+import { FileDown, Share2 } from 'lucide-react';
+import { toast } from 'sonner';
+import { buildPaymentReceiptPdf, buildPaymentStatementPdf, sharePdf } from '@/utils/paymentReceiptPdf';
 
 interface Props {
   kind: 'customer' | 'supplier';
   contactId: string;
+  contactName?: string;
+  phone?: string | null;
 }
 
 interface Row {
@@ -17,7 +23,7 @@ interface Row {
 
 const fmtMethod = (m: string) => (m ? m.charAt(0).toUpperCase() + m.slice(1) : 'Cash');
 
-export const PaymentHistoryTable = ({ kind, contactId }: Props) => {
+export const PaymentHistoryTable = ({ kind, contactId, contactName = '', phone }: Props) => {
   const { receipts } = useReceipts();
   const [payments, setPayments] = useState<any[]>([]);
 
@@ -62,12 +68,47 @@ export const PaymentHistoryTable = ({ kind, contactId }: Props) => {
   }, [payments, receipts, kind, contactId]);
 
   const total = rows.reduce((s, r) => s + r.amount, 0);
+  const mine = receipts.filter(r => (kind === 'customer' ? r.customer_id : r.supplier_id) === contactId);
+  const billed = mine.reduce((s, r) => s + (r.totalAmount || 0), 0);
+  const due = mine.reduce((s, r) => s + (r.due_amount || 0), 0);
+  const contact = { kind, name: contactName, phone };
+  const isCust = kind === 'customer';
+
+  const shareOne = async (r: Row) => {
+    try {
+      const { doc, fileName, number } = buildPaymentReceiptPdf(contact, r, due);
+      const msg = isCust
+        ? `Dear ${contactName}, we received Rs.${r.amount.toFixed(2)} (${r.method}) on ${r.date}. Receipt ${number}. Balance due: Rs.${due.toFixed(2)}. Thank you! - SPICE PVT LTD`
+        : `Dear ${contactName}, we paid Rs.${r.amount.toFixed(2)} (${r.method}) on ${r.date}. Voucher ${number}. - SPICE PVT LTD`;
+      const res = await sharePdf(doc, fileName, msg, phone);
+      if (res === 'downloaded') toast.success('PDF downloaded — attach it in WhatsApp');
+    } catch (e: any) { toast.error(e?.message || 'Could not create PDF'); }
+  };
+
+  const downloadOne = (r: Row) => {
+    const { doc, fileName } = buildPaymentReceiptPdf(contact, r, due);
+    doc.save(fileName);
+  };
+
+  const shareStatement = async () => {
+    const { doc, fileName } = buildPaymentStatementPdf(contact, rows, { billed, paid: total, due });
+    const msg = `Dear ${contactName}, please find your statement from SPICE PVT LTD. Balance due: Rs.${due.toFixed(2)}.`;
+    const res = await sharePdf(doc, fileName, msg, phone);
+    if (res === 'downloaded') toast.success('PDF downloaded — attach it in WhatsApp');
+  };
 
   return (
     <div className="mb-4">
-      <h2 className="font-semibold text-foreground mb-2">
-        {kind === 'customer' ? 'Payments Received' : 'Payments Paid'}
-      </h2>
+      <div className="flex items-center justify-between mb-2 gap-2">
+        <h2 className="font-semibold text-foreground">
+          {kind === 'customer' ? 'Payments Received' : 'Payments Paid'}
+        </h2>
+        {rows.length > 0 && (
+          <Button size="sm" variant="outline" className="gap-1 h-8" onClick={shareStatement}>
+            <Share2 className="h-4 w-4" /> Statement PDF
+          </Button>
+        )}
+      </div>
       <div className="rounded-lg border bg-card overflow-x-auto">
         <table className="w-full text-sm">
           <thead className="bg-muted/50 text-xs text-muted-foreground">
@@ -76,17 +117,26 @@ export const PaymentHistoryTable = ({ kind, contactId }: Props) => {
               <th className="text-left p-2">{kind === 'customer' ? 'Received Method' : 'Paid Method'}</th>
               <th className="text-left p-2">Notes</th>
               <th className="text-right p-2">Amount</th>
+              <th className="text-right p-2">Receipt</th>
             </tr>
           </thead>
           <tbody>
             {rows.length === 0 ? (
-              <tr><td colSpan={4} className="p-3 text-center text-muted-foreground">No payments yet</td></tr>
+              <tr><td colSpan={5} className="p-3 text-center text-muted-foreground">No payments yet</td></tr>
             ) : rows.map(r => (
               <tr key={r.key} className="border-t">
                 <td className="p-2 whitespace-nowrap">{r.date}</td>
                 <td className="p-2">{r.method}</td>
                 <td className="p-2 text-muted-foreground">{r.note}</td>
                 <td className="p-2 text-right font-medium">Rs. {r.amount.toFixed(2)}</td>
+                <td className="p-2 text-right whitespace-nowrap">
+                  <Button size="icon" variant="ghost" className="h-7 w-7" title="Download PDF" onClick={() => downloadOne(r)}>
+                    <FileDown className="h-4 w-4" />
+                  </Button>
+                  <Button size="icon" variant="ghost" className="h-7 w-7 text-primary" title="Share via WhatsApp" onClick={() => shareOne(r)}>
+                    <Share2 className="h-4 w-4" />
+                  </Button>
+                </td>
               </tr>
             ))}
           </tbody>
@@ -95,6 +145,7 @@ export const PaymentHistoryTable = ({ kind, contactId }: Props) => {
               <tr className="border-t bg-muted/30 font-semibold">
                 <td colSpan={3} className="p-2">Total</td>
                 <td className="p-2 text-right">Rs. {total.toFixed(2)}</td>
+                <td />
               </tr>
             </tfoot>
           )}
