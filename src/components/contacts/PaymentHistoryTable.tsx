@@ -10,7 +10,7 @@ interface Props {
   kind: 'customer' | 'supplier';
   contactId: string;
   contactName?: string;
-  phone?: string | null;
+  phone?: string | null | undefined;
 }
 
 interface Row {

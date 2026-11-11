@@ -19,7 +19,7 @@ export interface PaymentLine {
 export interface ContactInfo {
   kind: 'customer' | 'supplier';
   name: string;
-  phone?: string | null;
+  phone?: string | null | undefined;
 }
 
 const header = (doc: jsPDF, title: string) => {
