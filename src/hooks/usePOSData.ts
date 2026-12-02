@@ -254,6 +254,18 @@ export const usePOSData = (type: POSType) => {
     }
   }, [rows, validate, addReceipt, refreshProducts, toast, type, selectedContactId, paidAmount, dueDate]);
 
+  const loadItems = useCallback((items: { name: string; qty: number; price: number }[]) => {
+    if (!items.length) return;
+    setRows(items.map(it => ({
+      ...createEmptyRow(),
+      name: it.name,
+      qty: Number(it.qty),
+      price: Number(it.price),
+      total: Number(it.qty) * Number(it.price),
+    })));
+    setErrors({});
+  }, []);
+
   const grandTotal = rows.reduce((sum, r) => sum + r.total, 0);
   const distinctItems = rows.filter(r => r.name.trim() !== '').length;
 
@@ -279,5 +291,6 @@ export const usePOSData = (type: POSType) => {
     setDueDate,
     selectedContactId,
     setSelectedContactId,
+    loadItems,
   };
 };

@@ -9,6 +9,8 @@ import { CustomerSelect } from '@/components/sales/CustomerSelect';
 import { PaymentSection } from '@/components/sales/PaymentSection';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { Customer } from '@/services/customerService';
+import { supabase } from '@/integrations/supabase/client';
+import { toast } from 'sonner';
 
 const Sales = () => {
   const {
@@ -16,7 +18,7 @@ const Sales = () => {
     lastSavedRows, grandTotal, distinctItems, inputRefs,
     updateRow, addRow, deleteRow, handleKeyDown, handleSave,
     paidAmount, setPaidAmount, dueDate, setDueDate,
-    setSelectedContactId,
+    setSelectedContactId, loadItems,
   } = usePOSData('sales');
 
   const isMobile = useIsMobile();
@@ -25,7 +27,22 @@ const Sales = () => {
   const handleCustomerSelect = (c: Customer | null) => {
     setSelectedCustomer(c);
     setSelectedContactId(c?.id || null);
-    if (!c) { setPaidAmount(0); setDueDate(''); }
+    if (!c) { setPaidAmount(0); setDueDate(''); return; }
+    // Prefill the customer's last sale so repeat daily orders can just be edited
+    const hasItems = rows.some(r => r.name.trim());
+    if (hasItems) return;
+    supabase.from('receipts').select('id, date, receipt_items(item_name, qty, price, created_at)')
+      .eq('customer_id', c.id).eq('type', 'sales')
+      .order('created_at', { ascending: false }).limit(1).maybeSingle()
+      .then(({ data }) => {
+        const items = (data?.receipt_items ?? [])
+          .sort((a, b) => a.created_at.localeCompare(b.created_at))
+          .map(i => ({ name: i.item_name, qty: i.qty, price: i.price }));
+        if (items.length) {
+          loadItems(items);
+          toast.success(`Loaded last order (${data.date}) — edit as needed`);
+        }
+      });
   };
 
   useEffect(() => {
