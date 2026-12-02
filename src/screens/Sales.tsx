@@ -1,6 +1,6 @@
 // @ts-nocheck -- migrated legacy code; predates this project's strict type settings
 import { ContactHistory } from '@/components/sales/ContactHistory';
-import React, { useState, useEffect } from 'react';
+import React, { useRef, useState, useEffect } from 'react';
 import { usePOSData } from '@/hooks/usePOSData';
 import { SalesRowComponent } from '@/components/sales/SalesRow';
 import { TotalBar } from '@/components/sales/TotalBar';
@@ -18,29 +18,38 @@ const Sales = () => {
     lastSavedRows, grandTotal, distinctItems, inputRefs,
     updateRow, addRow, deleteRow, handleKeyDown, handleSave,
     paidAmount, setPaidAmount, dueDate, setDueDate,
-    setSelectedContactId, loadItems,
+    setSelectedContactId, loadItems, resetItems,
   } = usePOSData('sales');
 
   const isMobile = useIsMobile();
   const [selectedCustomer, setSelectedCustomer] = useState<Customer | null>(null);
 
+  const lastOrderReq = useRef(0);
+
   const handleCustomerSelect = (c: Customer | null) => {
     setSelectedCustomer(c);
     setSelectedContactId(c?.id || null);
-    if (!c) { setPaidAmount(0); setDueDate(''); return; }
-    // Prefill the customer's last sale so repeat daily orders can just be edited
-    const hasItems = rows.some(r => r.name.trim());
-    if (hasItems) return;
+    const reqId = ++lastOrderReq.current;
+    if (!c) {
+      setPaidAmount(0);
+      setDueDate('');
+      resetItems();
+      return;
+    }
+    // Auto-sync: always show the selected customer's last order, editable
     supabase.from('receipts').select('id, date, receipt_items(item_name, qty, price, created_at)')
       .eq('customer_id', c.id).eq('type', 'sales')
       .order('created_at', { ascending: false }).limit(1).maybeSingle()
       .then(({ data }) => {
+        if (reqId !== lastOrderReq.current) return; // a newer selection won
         const items = (data?.receipt_items ?? [])
           .sort((a, b) => a.created_at.localeCompare(b.created_at))
           .map(i => ({ name: i.item_name, qty: i.qty, price: i.price }));
         if (items.length) {
           loadItems(items);
           toast.success(`Loaded last order (${data.date}) — edit as needed`);
+        } else {
+          resetItems();
         }
       });
   };

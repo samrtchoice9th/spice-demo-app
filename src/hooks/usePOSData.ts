@@ -266,6 +266,11 @@ export const usePOSData = (type: POSType) => {
     setErrors({});
   }, []);
 
+  const resetItems = useCallback(() => {
+    setRows([createEmptyRow()]);
+    setErrors({});
+  }, []);
+
   const grandTotal = rows.reduce((sum, r) => sum + r.total, 0);
   const distinctItems = rows.filter(r => r.name.trim() !== '').length;
 
@@ -292,5 +297,6 @@ export const usePOSData = (type: POSType) => {
     selectedContactId,
     setSelectedContactId,
     loadItems,
+    resetItems,
   };
 };
