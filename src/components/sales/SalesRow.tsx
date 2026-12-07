@@ -43,6 +43,26 @@ export const SalesRowComponent: React.FC<SalesRowProps> = React.memo(({
     }, 50);
   }, [row.id, onUpdate, inputRefs, showSalePrice]);
 
+  // Sales: qty accepts "500g" (=0.5); the price box shows/edits the line amount
+  const [qtyText, setQtyText] = React.useState<string | null>(null);
+  const [amountText, setAmountText] = React.useState<string | null>(null);
+
+  const handleQtyChange = useCallback((v: string) => {
+    if (showSalePrice) { onUpdate(row.id, 'qty', parseFloat(v) || 0); return; }
+    setQtyText(v);
+    const t = v.trim().toLowerCase();
+    let q = parseFloat(t) || 0;
+    if (/^[\d.]+\s*g$/.test(t)) q = q / 1000;
+    onUpdate(row.id, 'qty', q);
+  }, [row.id, onUpdate, showSalePrice]);
+
+  const handleAmountChange = useCallback((v: string) => {
+    setAmountText(v);
+    const amount = parseFloat(v) || 0;
+    const q = Number(row.qty);
+    onUpdate(row.id, 'price', q > 0 ? amount / q : amount);
+  }, [row.id, row.qty, onUpdate]);
+
   const handleQtyStep = useCallback((delta: number) => {
     const newQty = Math.max(0, Number(row.qty) + delta);
     onUpdate(row.id, 'qty', newQty);
@@ -79,11 +99,13 @@ export const SalesRowComponent: React.FC<SalesRowProps> = React.memo(({
               </Button>
               <Input
                 ref={el => { inputRefs.current[`${row.id}-qty`] = el; }}
-                type="number"
+                type={showSalePrice ? "number" : "text"}
+                inputMode="decimal"
                 step="0.01"
                 min="0"
-                value={row.qty || ''}
-                onChange={e => onUpdate(row.id, 'qty', parseFloat(e.target.value) || 0)}
+                value={showSalePrice ? (row.qty || '') : (qtyText ?? (row.qty || ''))}
+                onChange={e => handleQtyChange(e.target.value)}
+                onBlur={() => setQtyText(null)}
                 onKeyDown={e => onKeyDown(e, row.id, 'qty')}
                 className={cn("h-8 text-center min-w-0", rowErrors?.qty && "border-destructive")}
               />
@@ -94,14 +116,15 @@ export const SalesRowComponent: React.FC<SalesRowProps> = React.memo(({
             {rowErrors?.qty && <span className="text-xs text-destructive">{rowErrors.qty}</span>}
           </div>
           <div>
-            <label className="text-xs text-muted-foreground mb-1 block">Price</label>
+            <label className="text-xs text-muted-foreground mb-1 block">{showSalePrice ? 'Price' : 'Amount'}</label>
             <Input
               ref={el => { inputRefs.current[`${row.id}-price`] = el; }}
               type="number"
               step="0.01"
               min="0"
-              value={row.price || ''}
-              onChange={e => onUpdate(row.id, 'price', parseFloat(e.target.value) || 0)}
+              value={showSalePrice ? (row.price || '') : (amountText ?? (row.total ? +row.total.toFixed(2) : ''))}
+              onChange={e => handleAmountChange(e.target.value)}
+              onBlur={() => setAmountText(null)}
               onKeyDown={e => onKeyDown(e, row.id, 'price')}
               className={cn("h-10", rowErrors?.price && "border-destructive")}
             />
@@ -149,11 +172,13 @@ export const SalesRowComponent: React.FC<SalesRowProps> = React.memo(({
           </Button>
           <Input
             ref={el => { inputRefs.current[`${row.id}-qty`] = el; }}
-            type="number"
+            type={showSalePrice ? "number" : "text"}
+            inputMode="decimal"
             step="0.01"
             min="0"
-            value={row.qty || ''}
-            onChange={e => onUpdate(row.id, 'qty', parseFloat(e.target.value) || 0)}
+            value={showSalePrice ? (row.qty || '') : (qtyText ?? (row.qty || ''))}
+            onChange={e => handleQtyChange(e.target.value)}
+            onBlur={() => setQtyText(null)}
             onKeyDown={e => onKeyDown(e, row.id, 'qty')}
             className={cn("h-8 text-center text-sm", rowErrors?.qty && "border-destructive")}
           />
@@ -169,8 +194,9 @@ export const SalesRowComponent: React.FC<SalesRowProps> = React.memo(({
           type="number"
           step="0.01"
           min="0"
-          value={row.price || ''}
-          onChange={e => onUpdate(row.id, 'price', parseFloat(e.target.value) || 0)}
+          value={showSalePrice ? (row.price || '') : (amountText ?? (row.total ? +row.total.toFixed(2) : ''))}
+          onChange={e => handleAmountChange(e.target.value)}
+          onBlur={() => setAmountText(null)}
           onKeyDown={e => onKeyDown(e, row.id, 'price')}
           className={cn("h-8 text-sm", rowErrors?.price && "border-destructive")}
         />

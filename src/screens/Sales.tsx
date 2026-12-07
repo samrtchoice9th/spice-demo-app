@@ -91,7 +91,7 @@ const Sales = () => {
               <tr className="border-b bg-muted/50">
                 <th className="p-2 text-left text-sm font-medium text-muted-foreground">Item Name</th>
                 <th className="p-2 text-center text-sm font-medium text-muted-foreground">Qty</th>
-                <th className="p-2 text-left text-sm font-medium text-muted-foreground">Price</th>
+                <th className="p-2 text-left text-sm font-medium text-muted-foreground">Amount</th>
                 <th className="p-2 text-right text-sm font-medium text-muted-foreground">Total</th>
                 <th className="p-2 text-center text-sm font-medium text-muted-foreground">Actions</th>
               </tr>
