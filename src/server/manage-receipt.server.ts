@@ -20,6 +20,7 @@ interface ReceiptItem {
   price: number;
   total: number;
   reason?: string;
+  salePrice?: number;
 }
 
 interface RequestBody {
@@ -170,10 +171,7 @@ async function applyStockEffect(
     newAvgCost = totalQty > 0 ? (oldValue + newValue) / totalQty : item.price;
     newStock += item.qty;
   } else if (isSalesType(type)) {
-    newStock -= item.qty;
-    if (newStock < 0) {
-      throw new Error(`Insufficient stock for ${item.itemName}. Available: ${product.current_stock}, Requested: ${item.qty}`);
-    }
+    newStock -= item.qty; // negative stock allowed by shop owner's choice
     // avg_cost unchanged for sales
   }
 
@@ -182,6 +180,7 @@ async function applyStockEffect(
     .update({
       current_stock: newStock,
       avg_cost: newAvgCost,
+      ...(isPurchaseType(type) && Number(item.salePrice) > 0 ? { price: Number(item.salePrice) } : {}),
       updated_at: new Date().toISOString(),
     })
     .eq("id", product.id);

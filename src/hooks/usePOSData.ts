@@ -11,6 +11,7 @@ export interface POSRow {
   qty: number;
   price: number;
   total: number;
+  salePrice?: number;
 }
 
 export interface POSErrors {
@@ -154,7 +155,7 @@ export const usePOSData = (type: POSType) => {
       if (field === 'name' && row.name) {
         setTimeout(() => inputRefs.current[`${rowId}-qty`]?.focus(), 0);
       } else if (field === 'qty' && row.qty > 0) {
-        setTimeout(() => inputRefs.current[`${rowId}-price`]?.focus(), 0);
+        setTimeout(() => { const el = inputRefs.current[`${rowId}-price`]; el?.focus(); el?.select(); }, 0);
       } else if (field === 'price' && row.price > 0) {
         if (idx === prev.length - 1) {
           const newRow = createEmptyRow();
@@ -216,6 +217,7 @@ export const usePOSData = (type: POSType) => {
           qty: r.qty,
           price: r.price,
           total: r.total,
+          ...(type === 'purchase' && r.salePrice ? { salePrice: r.salePrice } : {}),
         })),
         totalAmount,
         customer_id: type === 'sales' ? selectedContactId : null,

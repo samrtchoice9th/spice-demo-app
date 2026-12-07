@@ -44,7 +44,7 @@ const Purchase = () => {
           {rows.map(row => (
             <SalesRowComponent key={row.id} row={row} rowErrors={errors[row.id]}
               onUpdate={updateRow} onDelete={deleteRow}
-              onKeyDown={handleKeyDown} inputRefs={inputRefs} />
+              onKeyDown={handleKeyDown} inputRefs={inputRefs} showSalePrice />
           ))}
         </div>
       ) : (
@@ -54,7 +54,8 @@ const Purchase = () => {
               <tr className="border-b bg-muted/50">
                 <th className="p-2 text-left text-sm font-medium text-muted-foreground">Item Name</th>
                 <th className="p-2 text-center text-sm font-medium text-muted-foreground">Qty</th>
-                <th className="p-2 text-left text-sm font-medium text-muted-foreground">Price</th>
+                <th className="p-2 text-left text-sm font-medium text-muted-foreground">Cost Price</th>
+                <th className="p-2 text-left text-sm font-medium text-muted-foreground">Sale Price</th>
                 <th className="p-2 text-right text-sm font-medium text-muted-foreground">Total</th>
                 <th className="p-2 text-center text-sm font-medium text-muted-foreground">Actions</th>
               </tr>
@@ -63,7 +64,7 @@ const Purchase = () => {
               {rows.map(row => (
                 <SalesRowComponent key={row.id} row={row} rowErrors={errors[row.id]}
                   onUpdate={updateRow} onDelete={deleteRow}
-                  onKeyDown={handleKeyDown} inputRefs={inputRefs} />
+                  onKeyDown={handleKeyDown} inputRefs={inputRefs} showSalePrice />
               ))}
             </tbody>
           </table>

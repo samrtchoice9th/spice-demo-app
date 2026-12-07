@@ -15,6 +15,7 @@ interface SalesRowProps {
   onDelete: (id: string) => void;
   onKeyDown: (e: React.KeyboardEvent, rowId: string, field: 'name' | 'qty' | 'price') => void;
   inputRefs: React.MutableRefObject<{ [key: string]: HTMLInputElement | null }>;
+  showSalePrice?: boolean;
 }
 
 export const SalesRowComponent: React.FC<SalesRowProps> = React.memo(({
@@ -24,18 +25,23 @@ export const SalesRowComponent: React.FC<SalesRowProps> = React.memo(({
   onDelete,
   onKeyDown,
   inputRefs,
+  showSalePrice,
 }) => {
   const isMobile = useIsMobile();
 
   const handleItemSelect = useCallback((name: string, price: number) => {
     onUpdate(row.id, 'name', name);
-    onUpdate(row.id, 'price', price);
+    if (showSalePrice) {
+      onUpdate(row.id, 'salePrice', price);
+    } else {
+      onUpdate(row.id, 'price', price);
+    }
     onUpdate(row.id, 'qty', 1);
     setTimeout(() => {
       inputRefs.current[`${row.id}-qty`]?.focus();
       inputRefs.current[`${row.id}-qty`]?.select();
     }, 50);
-  }, [row.id, onUpdate, inputRefs]);
+  }, [row.id, onUpdate, inputRefs, showSalePrice]);
 
   const handleQtyStep = useCallback((delta: number) => {
     const newQty = Math.max(0, Number(row.qty) + delta);
@@ -107,6 +113,14 @@ export const SalesRowComponent: React.FC<SalesRowProps> = React.memo(({
               Rs.{row.total.toFixed(2)}
             </div>
           </div>
+          {showSalePrice && (
+            <div className="col-span-3">
+              <label className="text-xs text-muted-foreground mb-1 block">Sale Price</label>
+              <Input type="number" step="0.01" min="0" value={row.salePrice || ''}
+                onChange={e => onUpdate(row.id, 'salePrice', parseFloat(e.target.value) || 0)}
+                className="h-10" />
+            </div>
+          )}
         </div>
       </div>
     );
@@ -162,6 +176,13 @@ export const SalesRowComponent: React.FC<SalesRowProps> = React.memo(({
         />
         {rowErrors?.price && <span className="text-xs text-destructive">{rowErrors.price}</span>}
       </td>
+      {showSalePrice && (
+        <td className="p-2 w-[12%]">
+          <Input type="number" step="0.01" min="0" value={row.salePrice || ''}
+            onChange={e => onUpdate(row.id, 'salePrice', parseFloat(e.target.value) || 0)}
+            className="h-8 text-sm" placeholder="Sale" />
+        </td>
+      )}
       <td className="p-2 w-[12%] text-right font-semibold text-foreground text-sm">
         Rs.{row.total.toFixed(2)}
       </td>
