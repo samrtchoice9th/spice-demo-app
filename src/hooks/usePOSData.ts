@@ -1,5 +1,5 @@
-// @ts-nocheck -- migrated legacy code; predates this project's strict type settings
 import { useState, useRef, useCallback, useEffect } from 'react';
+import { lineAmount, rateFromAmount } from '@/lib/pos-pricing';
 import { useReceipts } from '@/contexts/ReceiptsContext';
 import { useProducts } from '@/contexts/ProductsContext';
 import { useToast } from '@/hooks/use-toast';
@@ -19,6 +19,7 @@ export interface POSErrors {
 }
 
 type POSType = 'sales' | 'purchase';
+export type POSInputField = 'name' | 'qty' | 'price' | 'rate' | 'salePrice';
 
 const DRAFT_MAX_AGE = 24 * 60 * 60 * 1000;
 
@@ -96,7 +97,10 @@ export const usePOSData = (type: POSType) => {
       if (row.id !== id) return row;
       const updated = { ...row, [field]: value };
       if (field === 'qty' || field === 'price') {
-        updated.total = Number(updated.qty) * Number(updated.price);
+        updated.total = lineAmount(Number(updated.qty), Number(updated.price));
+      } else if (field === 'total') {
+        updated.price = rateFromAmount(Number(updated.qty), Number(value));
+        updated.total = lineAmount(Number(updated.qty), updated.price);
       }
       return updated;
     }));
@@ -133,6 +137,7 @@ export const usePOSData = (type: POSType) => {
       const idx = prev.findIndex(r => r.id === id);
       if (idx === -1) return prev;
       const source = prev[idx];
+      if (!source) return prev;
       const copy: POSRow = {
         ...source,
         id: Date.now().toString() + Math.random().toString(36).slice(2, 6),
@@ -143,7 +148,7 @@ export const usePOSData = (type: POSType) => {
     });
   }, []);
 
-  const handleKeyDown = useCallback((e: React.KeyboardEvent, rowId: string, field: 'name' | 'qty' | 'price') => {
+  const handleKeyDown = useCallback((e: React.KeyboardEvent, rowId: string, field: POSInputField) => {
     if (e.key !== 'Enter') return;
     e.preventDefault();
 
@@ -151,12 +156,17 @@ export const usePOSData = (type: POSType) => {
       const idx = prev.findIndex(r => r.id === rowId);
       if (idx === -1) return prev;
       const row = prev[idx];
+      if (!row) return prev;
 
       if (field === 'name' && row.name) {
         setTimeout(() => inputRefs.current[`${rowId}-qty`]?.focus(), 0);
       } else if (field === 'qty' && row.qty > 0) {
         setTimeout(() => { const el = inputRefs.current[`${rowId}-price`]; el?.focus(); el?.select(); }, 0);
-      } else if (field === 'price' && row.price > 0) {
+      } else if (field === 'rate') {
+        setTimeout(() => { const el = inputRefs.current[`${rowId}-price`]; el?.focus(); el?.select(); }, 0);
+      } else if (field === 'price' && type === 'purchase') {
+        setTimeout(() => { const el = inputRefs.current[`${rowId}-salePrice`]; el?.focus(); el?.select(); }, 0);
+      } else if ((field === 'price' || field === 'salePrice') && row.price > 0) {
         if (idx === prev.length - 1) {
           const newRow = createEmptyRow();
           setTimeout(() => {
@@ -165,12 +175,13 @@ export const usePOSData = (type: POSType) => {
           return [...prev, newRow];
         } else {
           const nextRow = prev[idx + 1];
+          if (!nextRow) return prev;
           setTimeout(() => inputRefs.current[`${nextRow.id}-name`]?.focus(), 0);
         }
       }
       return prev;
     });
-  }, []);
+  }, [type]);
 
   const validate = useCallback((): boolean => {
     const newErrors: POSErrors = {};
@@ -187,9 +198,9 @@ export const usePOSData = (type: POSType) => {
 
     for (const row of validRows) {
       const rowErrors: { [field: string]: string } = {};
-      if (!row.name.trim()) rowErrors.name = 'Item required';
-      if (row.qty <= 0) rowErrors.qty = 'Qty > 0';
-      if (row.price <= 0) rowErrors.price = 'Price > 0';
+      if (!row.name.trim()) rowErrors['name'] = 'Item required';
+      if (row.qty <= 0) rowErrors['qty'] = 'Qty > 0';
+      if (row.price <= 0) rowErrors['price'] = 'Price > 0';
       if (Object.keys(rowErrors).length > 0) {
         newErrors[row.id] = rowErrors;
       }
@@ -263,7 +274,7 @@ export const usePOSData = (type: POSType) => {
       name: it.name,
       qty: Number(it.qty),
       price: Number(it.price),
-      total: Number(it.qty) * Number(it.price),
+      total: lineAmount(Number(it.qty), Number(it.price)),
     })));
     setErrors({});
   }, []);

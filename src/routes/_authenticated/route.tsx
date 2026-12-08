@@ -30,7 +30,7 @@ function AppLayout() {
                 <SidebarProvider>
                   <div className="flex min-h-screen bg-background w-full">
                     <Sidebar />
-                    <div className="flex-1 flex flex-col xl:ml-0">
+                    <div className="min-w-0 flex-1 flex flex-col xl:ml-0">
                       <TopNavigation />
                       <main className="flex-1 px-2 sm:px-4 pt-2">
                         <Outlet />

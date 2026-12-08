@@ -14,3 +14,4 @@
 - Migrated screens navigate via `@/lib/router-compat` (TanStack-backed `useNavigate`/`NavLink`/`useParams`) so legacy call sites stay unchanged; never add react-router-dom.
 - Receipt/stock writes go through the `/api/manage-receipt` server route (`src/server/manage-receipt.server.ts`) using the admin client after verifying the bearer token, because they touch several tables atomically-ish across RLS.
 - Files headed `// @ts-nocheck` are migrated legacy code silenced against the strict tsconfig; remove the header when touching them substantially.
+- Keep POS quantity parsing and price calculations in `src/lib/pos-pricing.ts`; shared pure functions keep purchase unit costs and sales line amounts consistent and testable.
