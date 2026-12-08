@@ -10,6 +10,7 @@ export interface ReceiptItem {
   price: number;
   total: number;
   reason?: string;
+  salePrice?: number;
 }
 
 export interface Receipt {

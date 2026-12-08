@@ -152,6 +152,7 @@ export const receiptService = {
           price: item.price,
           total: item.total,
           reason: item.reason,
+          ...(item.salePrice !== undefined ? { salePrice: item.salePrice } : {}),
         })),
         totalAmount: receiptData.totalAmount,
         customer_id: receiptData.customer_id || null,
@@ -184,6 +185,7 @@ export const receiptService = {
           price: item.price,
           total: item.total,
           reason: item.reason,
+          ...(item.salePrice !== undefined ? { salePrice: item.salePrice } : {}),
         })),
         totalAmount: receiptData.totalAmount,
       });
