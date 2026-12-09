@@ -4,7 +4,7 @@ import { parsePOSQuantity } from '@/lib/pos-pricing';
 import { ItemSearch } from './ItemSearch';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
-import { Trash2, Minus, Plus } from 'lucide-react';
+import { Trash2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useIsMobile } from '@/hooks/use-mobile';
 
@@ -39,10 +39,6 @@ export const SalesRowComponent = React.memo(function SalesRowComponent({
       input?.focus(); input?.select();
     }, 50);
   }, [row.id, onUpdate, inputRefs, showSalePrice]);
-  const stepQty = (delta: number) => {
-    setDraft(null);
-    onUpdate(row.id, 'qty', Math.max(0, row.qty + delta));
-  };
   const nameError = rowErrors?.['name'];
   const qtyError = rowErrors?.['qty'];
   const priceError = rowErrors?.['price'];
@@ -52,15 +48,11 @@ export const SalesRowComponent = React.memo(function SalesRowComponent({
     onKeyDown={e => onKeyDown(e, row.id, 'name')}
     inputRef={el => { inputRefs.current[`${row.id}-name`] = el; }} />;
   const qty = <>
-    <div className="flex items-center gap-1">
-      <Button variant="outline" size="icon" className="h-8 w-8 shrink-0" aria-label="Decrease quantity" onClick={() => stepQty(-0.25)}><Minus className="h-3 w-3" /></Button>
-      <Input ref={el => { inputRefs.current[`${row.id}-qty`] = el; }}
-        aria-label="Quantity" type="text" inputMode="decimal" value={display('qty', row.qty)}
-        onChange={e => change('qty', e.target.value)} onBlur={() => setDraft(null)}
-        onKeyDown={e => onKeyDown(e, row.id, 'qty')}
-        className={cn('h-8 text-center min-w-0 text-sm', qtyError && 'border-destructive')} />
-      <Button variant="outline" size="icon" className="h-8 w-8 shrink-0" aria-label="Increase quantity" onClick={() => stepQty(0.25)}><Plus className="h-3 w-3" /></Button>
-    </div>
+    <Input ref={el => { inputRefs.current[`${row.id}-qty`] = el; }}
+      aria-label="Quantity" type="text" value={display('qty', row.qty)}
+      onChange={e => change('qty', e.target.value)} onBlur={() => setDraft(null)}
+      onKeyDown={e => onKeyDown(e, row.id, 'qty')}
+      className={cn('h-8 text-center min-w-0 text-sm', qtyError && 'border-destructive')} />
     {qtyError && <span className="text-xs text-destructive">{qtyError}</span>}
   </>;
   const rate = <Input aria-label="Rate per kg" type="number" min="0" step="0.01"
