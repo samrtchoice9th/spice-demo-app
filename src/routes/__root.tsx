@@ -1,3 +1,4 @@
+import { APP_NAME } from "@/config/branding";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   Outlet,
@@ -65,12 +66,12 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "Spice Pvt Ltd" },
-      { name: "description", content: "Sales, purchases, stock and accounts for Spice Pvt Ltd." },
+      { title: APP_NAME },
+      { name: "description", content: `Sales, purchases, stock and accounts for ${APP_NAME}.` },
       { name: "theme-color", content: "#ffffff" },
-      { name: "apple-mobile-web-app-title", content: "Spice Pvt Ltd" },
-      { property: "og:title", content: "Spice Pvt Ltd" },
-      { property: "og:description", content: "Sales, purchases, stock and accounts for Spice Pvt Ltd." },
+      { name: "apple-mobile-web-app-title", content: APP_NAME },
+      { property: "og:title", content: APP_NAME },
+      { property: "og:description", content: `Sales, purchases, stock and accounts for ${APP_NAME}.` },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],

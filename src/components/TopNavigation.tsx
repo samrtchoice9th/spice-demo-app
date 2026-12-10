@@ -1,4 +1,4 @@
-
+import { APP_NAME } from '@/config/branding';
 import React, { useMemo } from 'react';
 import { NavLink, useLocation } from '@/lib/router-compat';
 import { LogOut } from 'lucide-react';
@@ -30,7 +30,7 @@ export const TopNavigation = () => {
   return (
     <div className="xl:hidden bg-white border-b border-gray-200 px-4 py-3 sticky top-0 z-40">
       <div className="flex items-center justify-between mb-4">
-        <h1 className="text-lg font-bold text-gray-800">My Shop</h1>
+        <h1 className="text-lg font-bold text-gray-800">{APP_NAME}</h1>
         {user && (
           <Button
             variant="ghost"

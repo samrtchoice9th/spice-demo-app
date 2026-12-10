@@ -2,9 +2,7 @@ import { jsPDF } from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import { DayBookAccount, DayBookEntry, LedgerRow } from '@/services/dayBookService';
 
-const SHOP_NAME = 'SPICE PVT LTD';
-const SHOP_ADDRESS = '86, In Front of Tile Factory, Mahiyangana';
-const SHOP_PHONE = '0773962001';
+import { APP_NAME, SHOP_ADDRESS, SHOP_TELEPHONE } from '@/config/branding';
 
 const money = (value: number) => `Rs. ${value.toLocaleString('en-LK', {
   minimumFractionDigits: 2, maximumFractionDigits: 2,
@@ -13,11 +11,11 @@ const money = (value: number) => `Rs. ${value.toLocaleString('en-LK', {
 const addHeader = (doc: jsPDF, title: string, subtitle: string) => {
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(15);
-  doc.text(SHOP_NAME, 105, 14, { align: 'center' });
+  doc.text(APP_NAME, 105, 14, { align: 'center' });
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(9);
   doc.text(SHOP_ADDRESS, 105, 20, { align: 'center' });
-  doc.text(`Mob: ${SHOP_PHONE}`, 105, 25, { align: 'center' });
+  doc.text(SHOP_TELEPHONE, 105, 25, { align: 'center' });
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(12);
   doc.text(title, 14, 35);

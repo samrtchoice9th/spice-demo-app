@@ -7,6 +7,7 @@ import { Printer, X, CheckCircle } from 'lucide-react';
 import { POSRow } from '@/hooks/usePOSData';
 import { useReceiptPrintHandler } from '@/components/ReceiptPrintHandler';
 import { WhatsAppButton } from '@/components/WhatsAppButton';
+import { RECEIPT_NAME_LINES, SHOP_ADDRESS, SHOP_TELEPHONE } from '@/config/branding';
 
 interface SaveSuccessModalProps {
   open: boolean;
@@ -54,7 +55,12 @@ export const SaveSuccessModal: React.FC<SaveSuccessModalProps> = ({
     onClose();
   };
 
-  const receiptText = `*SPICE PVT LTD*\nDate: ${dateStr} ${timeStr}\n${label}\n---------------\n${
+  const receiptHeader = [
+    ...RECEIPT_NAME_LINES.map(line => `*${line}*`),
+    SHOP_ADDRESS,
+    SHOP_TELEPHONE,
+  ].join('\n');
+  const receiptText = `${receiptHeader}\nDate: ${dateStr} ${timeStr}\n${label}\n---------------\n${
     savedRows.map(r => `${r.name} x${r.qty} = Rs.${r.total.toFixed(2)}`).join('\n')
   }\n---------------\nTotal: Rs.${grandTotal.toFixed(2)}${
     paidAmount > 0 ? `\nPaid: Rs.${paidAmount.toFixed(2)}` : ''

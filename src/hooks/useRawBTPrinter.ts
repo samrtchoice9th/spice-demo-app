@@ -1,4 +1,5 @@
 import { useToast } from '@/hooks/use-toast';
+import { RECEIPT_NAME_LINES, SHOP_ADDRESS, SHOP_TELEPHONE } from '@/config/branding';
 import { Capacitor } from '@capacitor/core';
 
 declare global {
@@ -103,15 +104,13 @@ export const useRawBTPrinter = () => {
     content += commands.alignCenter;
     content += commands.boldOn;
     content += commands.doubleHeight;
-    content += 'AK TRADING';
+    content += RECEIPT_NAME_LINES.join(commands.feed);
     content += commands.feed;
     content += commands.normalSize;
     content += commands.boldOff;
-    content += 'Mo: +974773962001';
+    content += SHOP_ADDRESS;
     content += commands.feed;
-    content += '36, In Front of Ajile Factory';
-    content += commands.feed;
-    content += 'Mahiyangana';
+    content += SHOP_TELEPHONE;
     content += commands.feed;
     content += commands.feed;
     

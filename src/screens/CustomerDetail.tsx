@@ -1,4 +1,5 @@
 // @ts-nocheck -- migrated legacy code; predates this project's strict type settings
+import { APP_NAME } from '@/config/branding';
 import React, { useMemo, useState } from 'react';
 import { useParams, useNavigate } from '@/lib/router-compat';
 import { useCustomers } from '@/contexts/CustomersContext';
@@ -52,7 +53,7 @@ const CustomerDetail = () => {
     navigate('/customers');
   };
 
-  const reminderMessage = `Dear ${customer.name}, you have a pending amount of Rs.${totalDue.toFixed(2)}. Please settle at your earliest convenience. - SPICE PVT LTD`;
+  const reminderMessage = `Dear ${customer.name}, you have a pending amount of Rs.${totalDue.toFixed(2)}. Please settle at your earliest convenience. - ${APP_NAME}`;
 
   return (
     <div className="p-1 sm:p-4 pb-20">

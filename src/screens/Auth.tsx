@@ -8,6 +8,7 @@ import { Label } from '@/components/ui/label';
 import { useAuth } from '@/contexts/AuthContext';
 import { useToast } from '@/hooks/use-toast';
 import { authSchema } from '@/lib/validations';
+import { APP_NAME } from '@/config/branding';
 
 const Auth = () => {
   const [isLogin, setIsLogin] = useState(true);
@@ -92,7 +93,7 @@ const Auth = () => {
             {isLogin ? 'Sign in to your account' : 'Create your account'}
           </h2>
           <p className="mt-2 text-center text-sm text-gray-600">
-            Multi-Shop Management System
+            {APP_NAME} Management System
           </p>
           {!isLogin && (
             <p className="mt-1 text-center text-xs text-orange-600 bg-orange-50 p-2 rounded">

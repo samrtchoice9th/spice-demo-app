@@ -1,3 +1,4 @@
+import { APP_NAME } from '@/config/branding';
 import { useEffect, useMemo, useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useReceipts } from '@/contexts/ReceiptsContext';
@@ -78,8 +79,8 @@ export const PaymentHistoryTable = ({ kind, contactId, contactName = '', phone }
     try {
       const { doc, fileName, number } = buildPaymentReceiptPdf(contact, r, due);
       const msg = isCust
-        ? `Dear ${contactName}, we received Rs.${r.amount.toFixed(2)} (${r.method}) on ${r.date}. Receipt ${number}. Balance due: Rs.${due.toFixed(2)}. Thank you! - SPICE PVT LTD`
-        : `Dear ${contactName}, we paid Rs.${r.amount.toFixed(2)} (${r.method}) on ${r.date}. Voucher ${number}. - SPICE PVT LTD`;
+        ? `Dear ${contactName}, we received Rs.${r.amount.toFixed(2)} (${r.method}) on ${r.date}. Receipt ${number}. Balance due: Rs.${due.toFixed(2)}. Thank you! - ${APP_NAME}`
+        : `Dear ${contactName}, we paid Rs.${r.amount.toFixed(2)} (${r.method}) on ${r.date}. Voucher ${number}. - ${APP_NAME}`;
       const res = await sharePdf(doc, fileName, msg, phone);
       if (res === 'downloaded') toast.success('PDF downloaded — attach it in WhatsApp');
     } catch (e: any) { toast.error(e?.message || 'Could not create PDF'); }
@@ -92,7 +93,7 @@ export const PaymentHistoryTable = ({ kind, contactId, contactName = '', phone }
 
   const shareStatement = async () => {
     const { doc, fileName } = buildPaymentStatementPdf(contact, rows, { billed, paid: total, due });
-    const msg = `Dear ${contactName}, please find your statement from SPICE PVT LTD. Balance due: Rs.${due.toFixed(2)}.`;
+    const msg = `Dear ${contactName}, please find your statement from ${APP_NAME}. Balance due: Rs.${due.toFixed(2)}.`;
     const res = await sharePdf(doc, fileName, msg, phone);
     if (res === 'downloaded') toast.success('PDF downloaded — attach it in WhatsApp');
   };

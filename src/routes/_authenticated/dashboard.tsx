@@ -1,13 +1,14 @@
+import { APP_NAME } from "@/config/branding";
 import { createFileRoute } from "@tanstack/react-router";
 import Dashboard from "@/screens/Dashboard";
 import { RoleProtectedRoute } from "@/components/RoleProtectedRoute";
 
 export const Route = createFileRoute("/_authenticated/dashboard")({
   head: () => ({ meta: [
-    { title: "Dashboard · Spice Pvt Ltd" },
-    { name: "description", content: "Shop totals and recent activity for Spice Pvt Ltd." },
-    { property: "og:title", content: "Dashboard · Spice Pvt Ltd" },
-    { property: "og:description", content: "Shop totals and recent activity for Spice Pvt Ltd." },
+    { title: `Dashboard · ${APP_NAME}` },
+    { name: "description", content: `Shop totals and recent activity for ${APP_NAME}.` },
+    { property: "og:title", content: `Dashboard · ${APP_NAME}` },
+    { property: "og:description", content: `Shop totals and recent activity for ${APP_NAME}.` },
     { property: "og:type", content: "website" },
     { name: "twitter:card", content: "summary" },
   ] }),

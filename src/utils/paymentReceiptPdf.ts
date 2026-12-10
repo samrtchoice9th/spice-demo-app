@@ -1,9 +1,7 @@
 import { jsPDF } from 'jspdf';
 import autoTable from 'jspdf-autotable';
 
-const SHOP_NAME = 'SPICE PVT LTD';
-const SHOP_ADDRESS = '86, In Front of Tile Factory, Mahiyangana';
-const SHOP_PHONE = '0773962001';
+import { RECEIPT_NAME_LINES, SHOP_ADDRESS, SHOP_TELEPHONE } from '@/config/branding';
 
 const money = (v: number) =>
   `Rs. ${v.toLocaleString('en-LK', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
@@ -25,11 +23,11 @@ export interface ContactInfo {
 const header = (doc: jsPDF, title: string) => {
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(16);
-  doc.text(SHOP_NAME, 105, 16, { align: 'center' });
+  doc.text([...RECEIPT_NAME_LINES], 105, 11, { align: 'center' });
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(9);
-  doc.text(SHOP_ADDRESS, 105, 22, { align: 'center' });
-  doc.text(`Mob: ${SHOP_PHONE}`, 105, 27, { align: 'center' });
+  doc.text(SHOP_ADDRESS, 105, 24, { align: 'center' });
+  doc.text(SHOP_TELEPHONE, 105, 28, { align: 'center' });
   doc.setLineWidth(0.4);
   doc.line(14, 31, 196, 31);
   doc.setFont('helvetica', 'bold');

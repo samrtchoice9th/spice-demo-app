@@ -1,0 +1,5 @@
+UPDATE public.shops
+SET name = 'JGM',
+    address = 'NO:15,17 MARKET ROAD KURUNEGALA',
+    phone = '037-2224515'
+WHERE id = 'a0000000-0000-0000-0000-000000000001';

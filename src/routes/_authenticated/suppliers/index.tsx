@@ -1,13 +1,14 @@
+import { APP_NAME } from "@/config/branding";
 import { createFileRoute } from "@tanstack/react-router";
 import Suppliers from "@/screens/Suppliers";
 import { RoleProtectedRoute } from "@/components/RoleProtectedRoute";
 
 export const Route = createFileRoute("/_authenticated/suppliers/")({
   head: () => ({ meta: [
-    { title: "Suppliers · Spice Pvt Ltd" },
-    { name: "description", content: "Supplier accounts and balances for Spice Pvt Ltd." },
-    { property: "og:title", content: "Suppliers · Spice Pvt Ltd" },
-    { property: "og:description", content: "Supplier accounts and balances for Spice Pvt Ltd." },
+    { title: `Suppliers · ${APP_NAME}` },
+    { name: "description", content: `Supplier accounts and balances for ${APP_NAME}.` },
+    { property: "og:title", content: `Suppliers · ${APP_NAME}` },
+    { property: "og:description", content: `Supplier accounts and balances for ${APP_NAME}.` },
     { property: "og:type", content: "website" },
     { name: "twitter:card", content: "summary" },
   ] }),

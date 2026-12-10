@@ -1,6 +1,7 @@
 // @ts-nocheck -- migrated legacy code; predates this project's strict type settings
 import { TableRow } from '@/types/table';
 import { ReceiptItem, Receipt } from '@/contexts/ReceiptsContext';
+import { APP_NAME, RECEIPT_NAME_LINES, SHOP_ADDRESS, SHOP_TELEPHONE } from '@/config/branding';
 
 // ---------- Helpers ----------
 
@@ -12,14 +13,6 @@ export const getInvoiceNumber = (receipt: { id?: string; invoiceNumber?: string 
   if (receipt.id) return `INVM-${receipt.id.slice(-6).toUpperCase()}`;
   return 'INVM-000000';
 };
-
-const SHOP_INFO = {
-  name: 'SPICE PVT LTD',
-  addressLines: ['86, In Front of Tile Factory', 'Mahiyangana'],
-  phone: '0773962001',
-};
-
-const getShopInfo = () => SHOP_INFO;
 
 // ---------- 80mm Thermal HTML for Desktop browser printing ----------
 
@@ -81,7 +74,6 @@ const THERMAL_CSS = `
 `;
 
 const buildThermalHtml = (receipt: any): string => {
-  const shop = getShopInfo();
   const invoiceNumber = getInvoiceNumber(receipt);
   const date = receipt.date || '';
   const time = receipt.time || '';
@@ -101,13 +93,13 @@ const buildThermalHtml = (receipt: any): string => {
 <html>
 <head>
 <meta charset="UTF-8" />
-<title>${escapeHtml(shop.name)} - Receipt ${invoiceNumber}</title>
+<title>${APP_NAME} - Receipt ${invoiceNumber}</title>
 <style>${THERMAL_CSS}</style>
 </head>
 <body>
-  <div class="center xl">${escapeHtml(shop.name.toUpperCase())}</div>
-  ${shop.addressLines.map(l => `<div class="center sm">${escapeHtml(l)}</div>`).join('')}
-  ${shop.phone ? `<div class="center sm">Mob: ${escapeHtml(shop.phone)}</div>` : ''}
+  ${RECEIPT_NAME_LINES.map(line => `<div class="center xl">${escapeHtml(line)}</div>`).join('')}
+  <div class="center sm">${escapeHtml(SHOP_ADDRESS)}</div>
+  <div class="center sm">${escapeHtml(SHOP_TELEPHONE)}</div>
   <div class="divider"></div>
   <div>Invoice: <span class="bold">${invoiceNumber}</span></div>
   <div class="row"><span>Date: ${escapeHtml(date)}</span><span>Time: ${escapeHtml(time)}</span></div>
@@ -366,8 +358,7 @@ export const printToRawBT = (
     invoiceNumber = getInvoiceNumber(receipt);
   }
 
-  const shop = getShopInfo();
-  const escPos = generateESCPOSText(shop, invoiceNumber, dateStr, timeStr, receiptItems, totalAmount);
+  const escPos = generateESCPOSText(invoiceNumber, dateStr, timeStr, receiptItems, totalAmount);
   const rawbtUrl = `intent://print?text=${encodeURIComponent(escPos)}#Intent;scheme=rawbt;package=ru.a402d.rawbtprinter;end`;
 
   try {
@@ -382,7 +373,6 @@ export const printToRawBT = (
 };
 
 function generateESCPOSText(
-  shop: { name: string; phone: string; addressLines: string[] },
   invoiceNumber: string,
   date: string,
   time: string,
@@ -400,9 +390,8 @@ function generateESCPOSText(
   const CUT = ESC + 'i';
 
   let r = INIT;
-  r += CENTER + DBL_ON + BOLD_ON + (shop.name || 'SPICE PVT LTD').toUpperCase() + BOLD_OFF + DBL_OFF + '\n';
-  shop.addressLines.forEach(line => { r += CENTER + line + '\n'; });
-  if (shop.phone) r += CENTER + `Mob: ${shop.phone}\n`;
+  r += CENTER + DBL_ON + BOLD_ON + RECEIPT_NAME_LINES.join('\n') + BOLD_OFF + DBL_OFF + '\n';
+  r += CENTER + SHOP_ADDRESS + '\n' + SHOP_TELEPHONE + '\n';
   r += '--------------------------------\n';
   r += LEFT;
   r += `Invoice: ${invoiceNumber}\n`;

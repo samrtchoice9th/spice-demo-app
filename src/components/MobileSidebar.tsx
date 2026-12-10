@@ -1,4 +1,4 @@
-
+import { APP_NAME } from '@/config/branding';
 import React, { useState } from 'react';
 import { NavLink, useLocation } from '@/lib/router-compat';
 import { ChevronDown, X } from 'lucide-react';
@@ -37,7 +37,7 @@ export const MobileSidebar: React.FC<MobileSidebarProps> = ({ isOpen, onClose, m
         isOpen ? 'translate-x-0' : '-translate-x-full'
       }`}>
         <div className="flex items-center justify-between p-4 border-b border-gray-200">
-          <h1 className="text-xl font-bold text-gray-800">My Shop</h1>
+          <h1 className="text-xl font-bold text-gray-800">{APP_NAME}</h1>
           <Button
             variant="ghost"
             size="icon"

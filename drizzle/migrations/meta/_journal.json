@@ -8,6 +8,13 @@
       "when": 1793445695455,
       "tag": "0000_ak_spice_schema",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1796890202115,
+      "tag": "0001_jgm_shop",
+      "breakpoints": true
     }
   ]
 }

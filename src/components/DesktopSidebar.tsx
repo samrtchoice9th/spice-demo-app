@@ -1,4 +1,4 @@
-
+import { APP_NAME } from '@/config/branding';
 import React, { useState } from 'react';
 import { NavLink, useLocation } from '@/lib/router-compat';
 import { ChevronDown, LucideIcon } from 'lucide-react';
@@ -24,7 +24,7 @@ export const DesktopSidebar: React.FC<DesktopSidebarProps> = ({ menuItems }) => 
   return (
     <div className="hidden xl:flex xl:flex-col xl:w-64 xl:bg-sidebar xl:text-sidebar-foreground xl:h-screen xl:border-r xl:border-sidebar-border xl:p-4">
       <div className="mb-8">
-        <h1 className="text-2xl font-bold">My Shop</h1>
+        <h1 className="text-2xl font-bold">{APP_NAME}</h1>
       </div>
       
       <nav className="space-y-2">

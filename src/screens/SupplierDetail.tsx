@@ -1,4 +1,5 @@
 // @ts-nocheck -- migrated legacy code; predates this project's strict type settings
+import { APP_NAME } from '@/config/branding';
 import React, { useMemo, useState } from 'react';
 import { useParams, useNavigate } from '@/lib/router-compat';
 import { useSuppliers } from '@/contexts/SuppliersContext';
@@ -52,7 +53,7 @@ const SupplierDetail = () => {
     navigate('/suppliers');
   };
 
-  const reminderMessage = `Dear ${supplier.name}, we have a pending payment of Rs.${totalDue.toFixed(2)}. - SPICE PVT LTD`;
+  const reminderMessage = `Dear ${supplier.name}, we have a pending payment of Rs.${totalDue.toFixed(2)}. - ${APP_NAME}`;
 
   return (
     <div className="p-1 sm:p-4 pb-20">
