@@ -2,6 +2,8 @@ import { jsPDF } from 'jspdf';
 import autoTable from 'jspdf-autotable';
 
 import { RECEIPT_NAME_LINES, SHOP_ADDRESS, SHOP_TELEPHONE } from '@/config/branding';
+import type { CustomerStatementReceipt } from '@/services/receiptService';
+import { getInvoiceNumber } from '@/utils/printReceipt';
 
 const money = (v: number) =>
   `Rs. ${v.toLocaleString('en-LK', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
@@ -114,6 +116,84 @@ export const buildPaymentStatementPdf = (
   doc.text(`Balance Due: ${money(totals.due)}`, 196, y + 12, { align: 'right' });
 
   return { doc, fileName: `statement-${safe(contact.name)}.pdf` };
+};
+
+export const buildCustomerStatementPdf = (customerName: string, receipts: CustomerStatementReceipt[]) => {
+  const doc = new jsPDF();
+  header(doc, 'CUSTOMER STATEMENT');
+
+  const rows: { date: string; receipt: string; method: string; sales: number; received: number }[] = [];
+  const paymentDate = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Colombo' });
+  const displayDate = new Intl.DateTimeFormat('en-GB', {
+    day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC',
+  });
+  const formatDate = (date: string) => displayDate.format(new Date(`${date}T00:00:00Z`));
+
+  for (const receipt of receipts) {
+    rows.push({
+      date: receipt.date, receipt: getInvoiceNumber(receipt), method: '',
+      sales: Math.round(receipt.total_amount * 100), received: 0,
+    });
+
+    let paidLater = 0;
+    for (const payment of receipt.payments) {
+      const received = Math.round(payment.amount * 100);
+      paidLater += received;
+      rows.push({
+        date: paymentDate.format(new Date(payment.created_at)), receipt: '', sales: 0, received,
+        method: payment.payment_method === 'bank' ? 'Bank transfer' :
+          payment.payment_method === 'cash' ? 'Cash' : 'Other',
+      });
+    }
+
+    // The receipt's paid amount includes later payments. Its remainder was paid at the sale.
+    const initial = Math.round((receipt.paid_amount ?? 0) * 100) - paidLater;
+    if (initial > 0) {
+      rows.push({ date: receipt.date, receipt: '', method: 'Cash', sales: 0, received: initial });
+    }
+  }
+  rows.sort((a, b) => a.date.localeCompare(b.date) || Number(Boolean(b.receipt)) - Number(Boolean(a.receipt)));
+
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(10);
+  const customerLines: string[] = doc.splitTextToSize(`Customer: ${customerName}`, 182);
+  doc.text(customerLines, 14, 50);
+  let tableY = 54 + customerLines.length * 5;
+  const first = rows[0];
+  const last = rows.at(-1);
+  if (first && last) {
+    const from = formatDate(first.date);
+    const through = formatDate(last.date);
+    doc.text(`Period: ${from === through ? from : `${from} - ${through}`}`, 14, tableY);
+    tableY += 6;
+  }
+
+  const totalSales = rows.reduce((sum, row) => sum + row.sales, 0);
+  const totalReceived = rows.reduce((sum, row) => sum + row.received, 0);
+  const rightAligned = { halign: 'right' as const };
+  autoTable(doc, {
+    startY: tableY,
+    head: [[
+      'Date', 'Receipt No.', 'Payment Method',
+      { content: 'Sales (Rs.)', styles: rightAligned },
+      { content: 'Money Received (Rs.)', styles: rightAligned },
+    ]],
+    body: rows.map(row => [
+      formatDate(row.date), row.receipt, row.method,
+      row.receipt ? money(row.sales / 100) : '', row.method ? money(row.received / 100) : '',
+    ]),
+    foot: [[
+      { content: 'Period total', colSpan: 3 },
+      { content: money(totalSales / 100), styles: rightAligned },
+      { content: money(totalReceived / 100), styles: rightAligned },
+    ]],
+    showFoot: 'lastPage',
+    styles, headStyles, footStyles: headStyles,
+    columnStyles: { 3: rightAligned, 4: rightAligned },
+    theme: 'grid',
+  });
+
+  return { doc, fileName: `customer-statement-${safe(customerName) || 'customer'}.pdf` };
 };
 
 /**

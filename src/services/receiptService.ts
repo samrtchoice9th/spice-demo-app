@@ -3,6 +3,16 @@ import { invokeManageReceipt } from '@/lib/manage-receipt-client';
 import { supabase } from '@/integrations/supabase/client';
 import { Receipt, ReceiptItem } from '@/contexts/ReceiptsContext';
 
+const STATEMENT_PAGE_SIZE = 500;
+
+export interface CustomerStatementReceipt {
+  id: string;
+  date: string;
+  total_amount: number;
+  paid_amount: number | null;
+  payments: { amount: number; payment_method: string; created_at: string }[];
+}
+
 // Extract the real error message from a FunctionsHttpError by reading its response body.
 // supabase.functions.invoke() doesn't surface the JSON `{ error }` payload for non-2xx
 // responses by default — only the generic "Edge Function returned a non-2xx status code".
@@ -27,6 +37,42 @@ async function extractEdgeError(error: any, fallback = 'Request failed'): Promis
 
 
 export const receiptService = {
+  async getCustomerStatementReceipts(customerId: string): Promise<CustomerStatementReceipt[]> {
+    const receipts: CustomerStatementReceipt[] = [];
+    for (let offset = 0; ; offset += STATEMENT_PAGE_SIZE) {
+      const { data, error } = await supabase
+        .from('receipts')
+        .select('id, date, total_amount, paid_amount, payments(amount, payment_method, created_at)')
+        .eq('customer_id', customerId)
+        .eq('type', 'sales')
+        .eq('payments.payment_type', 'in')
+        .order('date')
+        .order('created_at')
+        .order('id')
+        .order('id', { referencedTable: 'payments' })
+        .limit(STATEMENT_PAGE_SIZE, { referencedTable: 'payments' })
+        .range(offset, offset + STATEMENT_PAGE_SIZE - 1);
+
+      if (error) throw error;
+      for (const receipt of data) {
+        // A single sale can also exceed the embedded payments page size.
+        for (let from = STATEMENT_PAGE_SIZE; receipt.payments.length === from; from += STATEMENT_PAGE_SIZE) {
+          const { data: remaining, error: paymentError } = await supabase
+            .from('payments')
+            .select('amount, payment_method, created_at')
+            .eq('receipt_id', receipt.id)
+            .eq('payment_type', 'in')
+            .order('id')
+            .range(from, from + STATEMENT_PAGE_SIZE - 1);
+          if (paymentError) throw paymentError;
+          receipt.payments.push(...remaining);
+        }
+        receipts.push(receipt);
+      }
+      if (data.length < STATEMENT_PAGE_SIZE) return receipts;
+    }
+  },
+
   async getReceiptsByMonth(year: number, month: number): Promise<Receipt[]> {
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) throw new Error('User not authenticated');

@@ -5,13 +5,15 @@ import { useParams, useNavigate } from '@/lib/router-compat';
 import { useCustomers } from '@/contexts/CustomersContext';
 import { useReceipts } from '@/contexts/ReceiptsContext';
 import { Button } from '@/components/ui/button';
-import { ArrowLeft, Edit, Trash2, AlertTriangle, CreditCard } from 'lucide-react';
+import { ArrowLeft, Edit, Trash2, AlertTriangle, CreditCard, FileDown } from 'lucide-react';
 import { CustomerForm } from '@/components/customers/CustomerForm';
 import { WhatsAppButton } from '@/components/WhatsAppButton';
 import { DueAlert } from '@/components/customers/DueAlert';
 import { PayDueDialog } from '@/components/customers/PayDueDialog';
 import { useToast } from '@/hooks/use-toast';
 import { PaymentHistoryTable } from '@/components/contacts/PaymentHistoryTable';
+import { receiptService } from '@/services/receiptService';
+import { buildCustomerStatementPdf } from '@/utils/paymentReceiptPdf';
 
 const CustomerDetail = () => {
   const { id } = useParams<{ id: string }>();
@@ -20,6 +22,7 @@ const CustomerDetail = () => {
   const { receipts, payDue } = useReceipts();
   const { toast } = useToast();
   const [showEdit, setShowEdit] = useState(false);
+  const [exportingStatement, setExportingStatement] = useState(false);
   const [payingReceipt, setPayingReceipt] = useState<{ id: string; due: number; date: string } | null>(null);
 
   const customer = customers.find(c => c.id === id);
@@ -51,6 +54,23 @@ const CustomerDetail = () => {
     await deleteCustomer(customer.id);
     toast({ title: 'Customer deleted' });
     navigate('/customers');
+  };
+
+  const downloadStatement = async () => {
+    setExportingStatement(true);
+    try {
+      const statementReceipts = await receiptService.getCustomerStatementReceipts(customer.id);
+      if (statementReceipts.length === 0) {
+        toast({ title: 'No sales or payments to export' });
+        return;
+      }
+      const { doc, fileName } = buildCustomerStatementPdf(customer.name, statementReceipts);
+      doc.save(fileName);
+    } catch {
+      toast({ title: 'Could not download statement', description: 'Please try again.', variant: 'destructive' });
+    } finally {
+      setExportingStatement(false);
+    }
   };
 
   const reminderMessage = `Dear ${customer.name}, you have a pending amount of Rs.${totalDue.toFixed(2)}. Please settle at your earliest convenience. - ${APP_NAME}`;
@@ -102,7 +122,13 @@ const CustomerDetail = () => {
       </div>
 
       <PaymentHistoryTable kind="customer" contactId={customer.id} contactName={customer.name} phone={customer.whatsapp_number || customer.phone} />
-      <h2 className="font-semibold text-foreground mb-2">Transactions</h2>
+      <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+        <h2 className="font-semibold text-foreground">Transactions</h2>
+        <Button size="sm" variant="outline" className="gap-1" onClick={downloadStatement} disabled={exportingStatement}>
+          <FileDown className="h-4 w-4" />
+          {exportingStatement ? 'Preparing statement…' : 'Download Statement PDF'}
+        </Button>
+      </div>
       {customerReceipts.length === 0 ? (
         <p className="text-sm text-muted-foreground">No transactions yet</p>
       ) : (
