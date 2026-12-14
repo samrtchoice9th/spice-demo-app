@@ -67,14 +67,19 @@ const THERMAL_CSS = `
     margin: 2mm 0;
     font-weight: 900 !important;
   }
+  @media screen {
+    body { max-width: calc(100% - 4mm); }
+  }
   @media print {
     html, body { width: 80mm; }
     body { padding: 3mm 2mm; transform: none; zoom: 1; }
   }
 `;
 
-const buildThermalHtml = (receipt: any): string => {
-  const invoiceNumber = getInvoiceNumber(receipt);
+export const buildThermalHtml = (
+  receipt: Pick<Receipt, 'date' | 'time' | 'items' | 'totalAmount'> & { id?: string; invoiceNumber?: string },
+): string => {
+  const invoiceNumber = escapeHtml(getInvoiceNumber(receipt));
   const date = receipt.date || '';
   const time = receipt.time || '';
   const items: ReceiptItem[] = receipt.items || [];

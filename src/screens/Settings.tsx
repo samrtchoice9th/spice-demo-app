@@ -3,12 +3,24 @@ import React, { useState, useMemo } from 'react';
 import { useProducts } from '@/contexts/ProductsContext';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { Button } from '@/components/ui/button';
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
 import { Edit2, Trash2, Plus, Printer, Settings as SettingsIcon, Search, PackageMinus, Smartphone, Cable } from 'lucide-react';
 import { AddItemDialog } from '@/components/AddItemDialog';
 import { DataTable } from '@/components/DataTable';
 import { toast } from 'sonner';
+import { buildThermalHtml } from '@/utils/printReceipt';
+
+const sampleThermalReceipt = {
+  invoiceNumber: 'SAMPLE',
+  date: '2026-12-14',
+  time: '10:30 AM',
+  items: [
+    { id: 'sample-chilli', itemName: 'Chilli powder', qty: 1, price: 1400, total: 1400 },
+    { id: 'sample-turmeric', itemName: 'Turmeric powder', qty: 0.5, price: 900, total: 450 },
+  ],
+  totalAmount: 1850,
+};
 
 const Settings = () => {
   const { products, updateProduct, deleteProduct, loading } = useProducts();
@@ -241,6 +253,29 @@ const Settings = () => {
             <p className="text-sm text-muted-foreground mb-6">
               Printing is automatic based on your device — no pairing, no Bluetooth.
             </p>
+
+            <Dialog>
+              <DialogTrigger asChild>
+                <Button type="button" variant="outline" className="mb-4 gap-2">
+                  <Printer className="h-4 w-4" />
+                  View Thermal Receipt
+                </Button>
+              </DialogTrigger>
+              <DialogContent className="w-[calc(100%-1rem)] max-w-sm gap-3 rounded-lg p-4 sm:p-6">
+                <DialogHeader className="pr-6 text-left">
+                  <DialogTitle>Thermal Receipt Preview</DialogTitle>
+                  <DialogDescription>Sample receipt for 80 mm paper.</DialogDescription>
+                </DialogHeader>
+                <div className="flex justify-center rounded-md border border-border bg-white">
+                  <iframe
+                    title="Sample thermal receipt"
+                    sandbox=""
+                    srcDoc={buildThermalHtml(sampleThermalReceipt)}
+                    className="block h-[min(56dvh,22rem)] w-full max-w-[84mm]"
+                  />
+                </div>
+              </DialogContent>
+            </Dialog>
 
             <div className="space-y-4">
               <div className="flex items-start gap-3 p-4 border border-border rounded-lg">
