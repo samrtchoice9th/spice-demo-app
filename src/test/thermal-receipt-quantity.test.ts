@@ -47,8 +47,8 @@ it('shows sales rates for the selected quantity and reconciles all discounts in 
   const doc = new DOMParser().parseFromString(buildThermalHtml(discountedSale), 'text/html');
   const cells = [...doc.querySelectorAll('tbody tr:first-child td')].map(cell => cell.textContent);
   expect(cells).toEqual(['Chilli Pieces', '500g', '1200.00', '1100.00']);
-  expect([...doc.querySelectorAll('tbody td[colspan="4"]')].map(cell => cell.textContent))
-    .toEqual(['Discount: -Rs. 100.00', 'Discount: -Rs. 20.00']);
+  expect(doc.querySelectorAll('tbody tr')).toHaveLength(discountedSale.items.length);
+  expect(doc.querySelector('tbody')?.textContent).not.toContain('Discount');
   expect(doc.body.textContent).toMatch(/SubtotalRs\. 2800\.00\s+Total Discount-Rs\. 120\.00\s+TOTAL: Rs\. 2680\.00/);
 });
 
@@ -59,7 +59,8 @@ it('prints sales rate and discount details through RawBT', () => {
 
   expect(printToRawBT(discountedSale)).toBe(true);
   const payload = decodeURIComponent(location.href.split('#')[0]?.split('text=')[1] ?? '');
-  expect(payload).toMatch(/Chilli Pieces\s+500g\s+1200\.00\s+1100\.00\n\s+Discount: -Rs\. 100\.00/);
+  expect(payload).toMatch(/Chilli Pieces\s+500g\s+1200\.00\s+1100\.00\nTurmeric/);
+  expect(payload.match(/Discount/g)).toHaveLength(1);
   expect(payload).toContain('Subtotal: Rs. 2800.00\nTotal Discount: -Rs. 120.00\n');
   expect(payload).toContain('TOTAL: Rs. 2680.00');
 });

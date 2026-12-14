@@ -17,12 +17,15 @@ export const getInvoiceNumber = (receipt: { id?: string; invoiceNumber?: string 
 };
 
 const getThermalPricing = (items: ReceiptItem[], type: ThermalReceipt['type']) => {
+  const isSale = type === 'sales';
   const lines = items.map(item => ({
     ...item,
-    rate: type === 'sales' ? lineAmount(item.qty, item.price) : item.price,
-    discount: type === 'sales' ? lineDiscount(item.qty, item.price, item.total) : 0,
+    rate: isSale ? lineAmount(item.qty, item.price) : item.price,
   }));
-  return { lines, discount: roundMoney(lines.reduce((sum, line) => sum + line.discount, 0)) };
+  const discount = isSale
+    ? roundMoney(items.reduce((sum, item) => sum + lineDiscount(item.qty, item.price, item.total), 0))
+    : 0;
+  return { lines, discount };
 };
 
 // ---------- 80mm Thermal HTML for Desktop browser printing ----------
@@ -102,7 +105,6 @@ export const buildThermalHtml = (receipt: ThermalReceipt): string => {
       <td class="num">${Number(it.rate).toFixed(2)}</td>
       <td class="num">${Number(it.total).toFixed(2)}</td>
     </tr>
-    ${it.discount > 0 ? `<tr><td colspan="4" class="right">Discount: -Rs. ${it.discount.toFixed(2)}</td></tr>` : ''}
   `).join('');
 
   return `<!DOCTYPE html>
@@ -428,7 +430,6 @@ function generateESCPOSText(
   lines.forEach(it => {
     const name = it.itemName.length > 13 ? it.itemName.slice(0, 10) + '...' : it.itemName;
     r += formatLine(name, formatReceiptQuantity(Number(it.qty)), it.rate.toFixed(2), it.total.toFixed(2)) + '\n';
-    if (it.discount > 0) r += `  Discount: -Rs. ${it.discount.toFixed(2)}\n`;
   });
   r += '================================\n';
   if (discount > 0) {
