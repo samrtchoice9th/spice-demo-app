@@ -5,6 +5,16 @@ export function parsePOSQuantity(text: string): number {
   return Number(match[1]) / (match[2]?.toLowerCase() === 'g' ? 1000 : 1);
 }
 
+const receiptWeight = new Intl.NumberFormat('en', {
+  useGrouping: false,
+  maximumFractionDigits: 9,
+});
+
+export function formatReceiptQuantity(kg: number): string {
+  if (kg !== 0 && Math.abs(kg) < 1) return `${receiptWeight.format(kg * 1000)}g`;
+  return `${receiptWeight.format(kg)}kg`;
+}
+
 export function lineAmount(qty: number, rate: number): number {
   return Math.round((qty * rate + Number.EPSILON) * 100) / 100;
 }

@@ -2,6 +2,7 @@
 import { TableRow } from '@/types/table';
 import { ReceiptItem, Receipt } from '@/contexts/ReceiptsContext';
 import { APP_NAME, RECEIPT_NAME_LINES, SHOP_ADDRESS, SHOP_TELEPHONE } from '@/config/branding';
+import { formatReceiptQuantity } from '@/lib/pos-pricing';
 
 // ---------- Helpers ----------
 
@@ -88,7 +89,7 @@ export const buildThermalHtml = (
   const itemsHtml = items.map(it => `
     <tr>
       <td class="item-name">${escapeHtml(it.itemName)}</td>
-      <td class="num">${Number(it.qty)}</td>
+      <td class="num">${formatReceiptQuantity(Number(it.qty))}</td>
       <td class="num">${Number(it.price).toFixed(2)}</td>
       <td class="num">${Number(it.total).toFixed(2)}</td>
     </tr>
@@ -393,6 +394,8 @@ function generateESCPOSText(
   const DBL_ON = ESC + '!' + '\x30';
   const DBL_OFF = ESC + '!' + '\x00';
   const CUT = ESC + 'i';
+  const formatLine = (name: string, qty: string, price: string, amount: string) =>
+    `${name.padEnd(13)} ${qty.padStart(6)} ${price.padStart(7)} ${amount.padStart(7)}`;
 
   let r = INIT;
   r += CENTER + DBL_ON + BOLD_ON + RECEIPT_NAME_LINES.join('\n') + BOLD_OFF + DBL_OFF + '\n';
@@ -402,14 +405,11 @@ function generateESCPOSText(
   r += `Invoice: ${invoiceNumber}\n`;
   r += `${date}  ${time}\n`;
   r += '--------------------------------\n';
-  r += BOLD_ON + 'ITEM            QTY  PRICE   AMT' + BOLD_OFF + '\n';
+  r += BOLD_ON + formatLine('ITEM', 'QTY', 'PRICE', 'AMT') + BOLD_OFF + '\n';
   r += '--------------------------------\n';
   items.forEach(it => {
-    const name = it.itemName.length > 16 ? it.itemName.slice(0, 13) + '...' : it.itemName.padEnd(16);
-    const qty = String(it.qty).padStart(4);
-    const price = it.price.toFixed(2).padStart(7);
-    const amt = it.total.toFixed(2).padStart(7);
-    r += `${name}${qty} ${price} ${amt}\n`;
+    const name = it.itemName.length > 13 ? it.itemName.slice(0, 10) + '...' : it.itemName;
+    r += formatLine(name, formatReceiptQuantity(Number(it.qty)), it.price.toFixed(2), it.total.toFixed(2)) + '\n';
   });
   r += '================================\n';
   r += CENTER + BOLD_ON + `TOTAL: Rs. ${total.toFixed(2)}` + BOLD_OFF + '\n';
