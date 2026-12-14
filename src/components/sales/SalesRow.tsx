@@ -1,6 +1,6 @@
 import React, { useCallback, useState } from 'react';
 import type { POSRow, POSInputField } from '@/hooks/usePOSData';
-import { parsePOSQuantity } from '@/lib/pos-pricing';
+import { lineAmount, lineDiscount, parsePOSQuantity } from '@/lib/pos-pricing';
 import { ItemSearch } from './ItemSearch';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
@@ -10,7 +10,7 @@ import { useIsMobile } from '@/hooks/use-mobile';
 
 interface SalesRowProps {
   row: POSRow;
-  rowErrors?: { [field: string]: string };
+  rowErrors?: { [field: string]: string } | undefined;
   onUpdate: (id: string, field: keyof POSRow, value: string | number) => void;
   onDelete: (id: string) => void;
   onKeyDown: (e: React.KeyboardEvent, rowId: string, field: POSInputField) => void;
@@ -24,10 +24,12 @@ export const SalesRowComponent = React.memo(function SalesRowComponent({
   const isMobile = useIsMobile();
   // Preserve intermediate input such as "100." until blur, without dividing unit costs.
   const [draft, setDraft] = useState<{ field: string; text: string } | null>(null);
-  const display = (field: string, value: number) => draft?.field === field ? draft.text : (value || '');
+  const display = (field: string, value: number, showZero = false) =>
+    draft?.field === field ? draft.text : (showZero ? value : value || '');
   const change = (field: 'qty' | 'price' | 'salePrice' | 'total', text: string) => {
     setDraft({ field, text });
-    onUpdate(row.id, field, field === 'qty' ? parsePOSQuantity(text) : Number(text) || 0);
+    const value = field === 'qty' ? parsePOSQuantity(text) : Number(text) || 0;
+    onUpdate(row.id, field, field === 'total' && text === '' ? lineAmount(row.qty, row.price) : value);
   };
   const handleItemSelect = useCallback((name: string, price: number) => {
     setDraft(null);
@@ -62,7 +64,8 @@ export const SalesRowComponent = React.memo(function SalesRowComponent({
   const price = <>
     <Input aria-label={showSalePrice ? 'Cost price' : 'Amount'} type="number" min="0" step="0.01"
       ref={el => { inputRefs.current[`${row.id}-price`] = el; }}
-      value={showSalePrice ? display('price', row.price) : display('total', row.total)}
+      max={showSalePrice ? undefined : lineAmount(row.qty, row.price)}
+      value={showSalePrice ? display('price', row.price) : display('total', row.total, row.qty > 0 && row.price > 0)}
       onChange={e => change(showSalePrice ? 'price' : 'total', e.target.value)} onBlur={() => setDraft(null)}
       onKeyDown={e => onKeyDown(e, row.id, 'price')}
       className={cn('h-8 text-sm', priceError && 'border-destructive')} />
@@ -73,7 +76,11 @@ export const SalesRowComponent = React.memo(function SalesRowComponent({
     onChange={e => change('salePrice', e.target.value)} onBlur={() => setDraft(null)}
     onKeyDown={e => onKeyDown(e, row.id, 'salePrice')} className="h-8 text-sm" />;
   const remove = <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive" aria-label="Delete item" title="Delete item" onClick={() => onDelete(row.id)}><Trash2 className="h-3.5 w-3.5" /></Button>;
-  const total = <span className="font-semibold text-foreground text-sm whitespace-nowrap">Rs.{row.total.toFixed(2)}</span>;
+  const discount = showSalePrice ? 0 : lineDiscount(row.qty, row.price, row.total);
+  const total = <div className="text-right whitespace-nowrap">
+    <span className="font-semibold text-foreground text-sm">Rs.{row.total.toFixed(2)}</span>
+    {discount > 0 && <div className="text-xs text-muted-foreground">Discount Rs.{discount.toFixed(2)}</div>}
+  </div>;
 
   if (isMobile) return <div className="p-3 border rounded-lg mb-2 bg-card focus-within:ring-2 focus-within:ring-ring/30">
     <div className="flex items-start gap-2 mb-3"><div className="flex-1 min-w-0">{item}</div>{remove}</div>

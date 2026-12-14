@@ -15,8 +15,20 @@ export function formatReceiptQuantity(kg: number): string {
   return `${receiptWeight.format(kg)}kg`;
 }
 
+export function roundMoney(amount: number): number {
+  return Math.round((amount + Number.EPSILON) * 100) / 100;
+}
+
 export function lineAmount(qty: number, rate: number): number {
-  return Math.round((qty * rate + Number.EPSILON) * 100) / 100;
+  return roundMoney(qty * rate);
+}
+
+export function salesLineAmount(qty: number, rate: number, amount: number): number {
+  return Math.min(Math.max(0, lineAmount(qty, rate)), Math.max(0, roundMoney(amount)));
+}
+
+export function lineDiscount(qty: number, rate: number, amount: number): number {
+  return Math.max(0, roundMoney(lineAmount(qty, rate) - amount));
 }
 
 export function rateFromAmount(qty: number, amount: number): number {

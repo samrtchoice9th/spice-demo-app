@@ -1,14 +1,18 @@
 import { act, renderHook } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { KeyboardEvent } from 'react';
-import { lineAmount, parsePOSQuantity, rateFromAmount } from '@/lib/pos-pricing';
+import { lineAmount, parsePOSQuantity } from '@/lib/pos-pricing';
 import { usePOSData } from '@/hooks/usePOSData';
 
-vi.mock('@/contexts/ReceiptsContext', () => ({ useReceipts: () => ({ addReceipt: vi.fn() }) }));
+const { addReceipt } = vi.hoisted(() => ({ addReceipt: vi.fn() }));
+vi.mock('@/contexts/ReceiptsContext', () => ({ useReceipts: () => ({ addReceipt }) }));
 vi.mock('@/contexts/ProductsContext', () => ({ useProducts: () => ({ refreshProducts: vi.fn() }) }));
 vi.mock('@/hooks/use-toast', () => ({ useToast: () => ({ toast: vi.fn() }) }));
 
-beforeEach(() => localStorage.clear());
+beforeEach(() => {
+  localStorage.clear();
+  addReceipt.mockReset();
+});
 describe('POS prices', () => {
   it('calculates Rs.500 for 500g at Rs.1000 per kg', () => {
     expect(lineAmount(parsePOSQuantity('500g'), 1000)).toBe(500);
@@ -29,19 +33,64 @@ describe('POS prices', () => {
     expect(result.current.rows[0]?.salePrice).toBe(1250.75);
     expect(result.current.grandTotal).toBe(2000);
   });
-  it('updates rate and line total when the calculated sales amount is edited', () => {
+  it('sums sales discounts and saves the original rate with each net amount', async () => {
     const { result } = renderHook(() => usePOSData('sales'));
-    const id = result.current.rows[0]?.id;
-    if (!id) throw new Error('Missing initial row');
     act(() => {
-      result.current.updateRow(id, 'qty', 0.5);
-      result.current.updateRow(id, 'price', 1000);
+      result.current.loadItems([
+        { name: 'Chilli powder', qty: 0.5, price: 2600 },
+        { name: 'Curry powder', qty: 0.5, price: 1200 },
+        { name: 'Turmeric', qty: 0.25, price: 4000 },
+      ]);
+      result.current.setSelectedContactId('customer-1');
+      result.current.setPaidAmount(1000);
     });
-    expect(result.current.grandTotal).toBe(500);
-    act(() => result.current.updateRow(id, 'total', 450));
-    expect(result.current.rows[0]?.price).toBe(rateFromAmount(0.5, 450));
-    expect(result.current.rows[0]?.price).toBe(900);
-    expect(result.current.grandTotal).toBe(450);
+    const [chilli, curry] = result.current.rows;
+    if (!chilli || !curry) throw new Error('Missing sale items');
+    expect(result.current.grandTotal).toBe(2900);
+
+    act(() => result.current.updateRow(chilli.id, 'total', 1200));
+    expect(result.current.rows[0]?.price).toBe(2600);
+    expect(result.current.discount).toBe(100);
+    expect(result.current.grandTotal).toBe(2800);
+
+    act(() => result.current.updateRow(curry.id, 'total', 575));
+    expect(result.current.discount).toBe(125);
+    expect(result.current.grandTotal).toBe(2775);
+    await act(async () => { await result.current.handleSave(); });
+
+    expect(addReceipt).toHaveBeenCalledWith(expect.objectContaining({
+      totalAmount: 2775,
+      paid_amount: 1000,
+      due_amount: 1775,
+      items: [
+        expect.objectContaining({ itemName: 'Chilli powder', qty: 0.5, price: 2600, total: 1200 }),
+        expect.objectContaining({ itemName: 'Curry powder', qty: 0.5, price: 1200, total: 575 }),
+        expect.objectContaining({ itemName: 'Turmeric', qty: 0.25, price: 4000, total: 1000 }),
+      ],
+    }));
+  });
+  it('restores the saved discount for a repeat order and recalculates when quantity changes', () => {
+    const { result } = renderHook(() => usePOSData('sales'));
+    act(() => result.current.loadItems([{ name: 'Chilli', qty: 0.5, price: 2600, total: 1200 }]));
+    const row = result.current.rows[0];
+    if (!row) throw new Error('Missing sale item');
+    expect(result.current.discount).toBe(100);
+
+    act(() => result.current.updateRow(row.id, 'qty', 1));
+    expect(result.current.rows[0]?.price).toBe(2600);
+    expect(result.current.grandTotal).toBe(2600);
+    expect(result.current.discount).toBe(0);
+  });
+  it('asks for a corrected payment when a discount drops the total below the paid amount', async () => {
+    const { result } = renderHook(() => usePOSData('sales'));
+    act(() => {
+      result.current.loadItems([{ name: 'Chilli', qty: 0.5, price: 2600, total: 1200 }]);
+      result.current.setSelectedContactId('customer-1');
+      result.current.setPaidAmount(1300);
+    });
+    await act(async () => { await result.current.handleSave(); });
+    expect(addReceipt).not.toHaveBeenCalled();
+    expect(result.current.paidAmount).toBe(1300);
   });
   it('Enter after sales amount adds the next row', () => {
     const { result } = renderHook(() => usePOSData('sales'));

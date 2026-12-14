@@ -1,9 +1,11 @@
 import React from 'react';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { roundMoney } from '@/lib/pos-pricing';
 
 interface PaymentSectionProps {
   grandTotal: number;
+  discount?: number;
   paidAmount: number;
   onPaidAmountChange: (amount: number) => void;
   dueDate: string;
@@ -12,17 +14,24 @@ interface PaymentSectionProps {
 
 export const PaymentSection: React.FC<PaymentSectionProps> = ({
   grandTotal,
+  discount = 0,
   paidAmount,
   onPaidAmountChange,
   dueDate,
   onDueDateChange,
 }) => {
-  const dueAmount = Math.max(0, grandTotal - paidAmount);
+  const dueAmount = Math.max(0, roundMoney(grandTotal - paidAmount));
 
   return (
     <div className="p-3 bg-muted/30 rounded-lg border space-y-2">
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 items-end">
         <div>
+          {discount > 0 && (
+            <div className="mb-1 text-xs text-muted-foreground">
+              <div>Subtotal Rs. {(grandTotal + discount).toFixed(2)}</div>
+              <div>Discount −Rs. {discount.toFixed(2)}</div>
+            </div>
+          )}
           <Label className="text-xs">Total</Label>
           <div className="text-sm font-bold text-foreground">Rs. {grandTotal.toFixed(2)}</div>
         </div>

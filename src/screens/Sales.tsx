@@ -1,4 +1,3 @@
-// @ts-nocheck -- migrated legacy code; predates this project's strict type settings
 import { ContactHistory } from '@/components/sales/ContactHistory';
 import React, { useRef, useState, useEffect } from 'react';
 import { usePOSData } from '@/hooks/usePOSData';
@@ -15,7 +14,7 @@ import { toast } from 'sonner';
 const Sales = () => {
   const {
     rows, errors, isSaving, showSuccess, setShowSuccess,
-    lastSavedRows, grandTotal, distinctItems, inputRefs,
+    lastSavedRows, grandTotal, discount, distinctItems, inputRefs,
     updateRow, addRow, deleteRow, handleKeyDown, handleSave,
     paidAmount, setPaidAmount, dueDate, setDueDate,
     setSelectedContactId, loadItems, resetItems,
@@ -37,15 +36,15 @@ const Sales = () => {
       return;
     }
     // Auto-sync: always show the selected customer's last order, editable
-    supabase.from('receipts').select('id, date, receipt_items(item_name, qty, price, created_at)')
+    supabase.from('receipts').select('id, date, receipt_items(item_name, qty, price, total, created_at)')
       .eq('customer_id', c.id).eq('type', 'sales')
       .order('created_at', { ascending: false }).limit(1).maybeSingle()
       .then(({ data }) => {
         if (reqId !== lastOrderReq.current) return; // a newer selection won
         const items = (data?.receipt_items ?? [])
           .sort((a, b) => a.created_at.localeCompare(b.created_at))
-          .map(i => ({ name: i.item_name, qty: i.qty, price: i.price }));
-        if (items.length) {
+          .map(i => ({ name: i.item_name, qty: i.qty, price: i.price, total: i.total }));
+        if (data && items.length) {
           loadItems(items);
           toast.success(`Loaded last order (${data.date}) — edit as needed`);
         } else {
@@ -112,6 +111,7 @@ const Sales = () => {
         <div className="mt-3">
           <PaymentSection
             grandTotal={grandTotal}
+            discount={discount}
             paidAmount={paidAmount}
             onPaidAmountChange={setPaidAmount}
             dueDate={dueDate}
@@ -121,13 +121,14 @@ const Sales = () => {
       )}
 
       <TotalBar distinctItems={distinctItems} grandTotal={grandTotal}
+        discount={selectedCustomer ? 0 : discount}
         isSaving={isSaving} hasErrors={Object.keys(errors).length > 0}
         onSave={handleSave} onAddRow={addRow} />
 
       <SaveSuccessModal open={showSuccess} onClose={() => setShowSuccess(false)}
         savedRows={lastSavedRows} type="sales"
-        customerName={selectedCustomer?.name}
-        customerWhatsApp={selectedCustomer?.whatsapp_number}
+        customerName={selectedCustomer?.name ?? null}
+        customerWhatsApp={selectedCustomer?.whatsapp_number ?? null}
         paidAmount={paidAmount}
         dueAmount={Math.max(0, grandTotal - paidAmount)}
       />

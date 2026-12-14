@@ -1,5 +1,5 @@
 import { useState, useRef, useCallback, useEffect } from 'react';
-import { lineAmount, rateFromAmount } from '@/lib/pos-pricing';
+import { lineAmount, lineDiscount, rateFromAmount, roundMoney, salesLineAmount } from '@/lib/pos-pricing';
 import { useReceipts } from '@/contexts/ReceiptsContext';
 import { useProducts } from '@/contexts/ProductsContext';
 import { useToast } from '@/hooks/use-toast';
@@ -96,11 +96,15 @@ export const usePOSData = (type: POSType) => {
     setRows(prev => prev.map(row => {
       if (row.id !== id) return row;
       const updated = { ...row, [field]: value };
-      if (field === 'qty' || field === 'price') {
+      if (field === 'qty' || field === 'price' || (type === 'sales' && field === 'name' && row.name !== value)) {
         updated.total = lineAmount(Number(updated.qty), Number(updated.price));
       } else if (field === 'total') {
-        updated.price = rateFromAmount(Number(updated.qty), Number(value));
-        updated.total = lineAmount(Number(updated.qty), updated.price);
+        if (type === 'sales') {
+          updated.total = salesLineAmount(row.qty, row.price, Number(value));
+        } else {
+          updated.price = rateFromAmount(Number(updated.qty), Number(value));
+          updated.total = lineAmount(Number(updated.qty), updated.price);
+        }
       }
       return updated;
     }));
@@ -113,7 +117,7 @@ export const usePOSData = (type: POSType) => {
       }
       return { ...prev, [id]: rest };
     });
-  }, []);
+  }, [type]);
 
   const addRow = useCallback(() => {
     const newRow = createEmptyRow();
@@ -214,8 +218,16 @@ export const usePOSData = (type: POSType) => {
     if (!validate()) return;
 
     const validItems = rows.filter(r => r.name.trim() && r.qty > 0 && r.price > 0);
-    const totalAmount = validItems.reduce((sum, r) => sum + r.total, 0);
-    const dueAmount = selectedContactId ? Math.max(0, totalAmount - paidAmount) : 0;
+    const totalAmount = roundMoney(validItems.reduce((sum, r) => sum + r.total, 0));
+    if (type === 'sales' && selectedContactId && paidAmount > totalAmount) {
+      toast({
+        title: 'Paid amount exceeds total',
+        description: 'Update the paid amount to match the total after discount.',
+        variant: 'destructive',
+      });
+      return;
+    }
+    const dueAmount = selectedContactId ? Math.max(0, roundMoney(totalAmount - paidAmount)) : 0;
 
     try {
       setIsSaving(true);
@@ -267,24 +279,29 @@ export const usePOSData = (type: POSType) => {
     }
   }, [rows, validate, addReceipt, refreshProducts, toast, type, selectedContactId, paidAmount, dueDate]);
 
-  const loadItems = useCallback((items: { name: string; qty: number; price: number }[]) => {
+  const loadItems = useCallback((items: { name: string; qty: number; price: number; total?: number }[]) => {
     if (!items.length) return;
     setRows(items.map(it => ({
       ...createEmptyRow(),
       name: it.name,
       qty: Number(it.qty),
       price: Number(it.price),
-      total: lineAmount(Number(it.qty), Number(it.price)),
+      total: type === 'sales' && it.total !== undefined
+        ? salesLineAmount(Number(it.qty), Number(it.price), Number(it.total))
+        : lineAmount(Number(it.qty), Number(it.price)),
     })));
     setErrors({});
-  }, []);
+  }, [type]);
 
   const resetItems = useCallback(() => {
     setRows([createEmptyRow()]);
     setErrors({});
   }, []);
 
-  const grandTotal = rows.reduce((sum, r) => sum + r.total, 0);
+  const grandTotal = roundMoney(rows.reduce((sum, r) => sum + r.total, 0));
+  const discount = type === 'sales'
+    ? roundMoney(rows.reduce((sum, row) => sum + lineDiscount(row.qty, row.price, row.total), 0))
+    : 0;
   const distinctItems = rows.filter(r => r.name.trim() !== '').length;
 
   return {
@@ -295,6 +312,7 @@ export const usePOSData = (type: POSType) => {
     setShowSuccess,
     lastSavedRows,
     grandTotal,
+    discount,
     distinctItems,
     inputRefs,
     updateRow,

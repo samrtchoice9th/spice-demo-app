@@ -5,6 +5,7 @@ import { Save, Plus } from 'lucide-react';
 interface TotalBarProps {
   distinctItems: number;
   grandTotal: number;
+  discount?: number;
   isSaving: boolean;
   hasErrors: boolean;
   onSave: () => void;
@@ -14,6 +15,7 @@ interface TotalBarProps {
 export const TotalBar: React.FC<TotalBarProps> = React.memo(({
   distinctItems,
   grandTotal,
+  discount = 0,
   isSaving,
   hasErrors,
   onSave,
@@ -32,8 +34,9 @@ export const TotalBar: React.FC<TotalBarProps> = React.memo(({
           </span>
         </div>
 
-        <div className="text-xl font-bold text-foreground">
-          Rs. {grandTotal.toFixed(2)}
+        <div className="text-center">
+          <div className="text-xl font-bold text-foreground">Rs. {grandTotal.toFixed(2)}</div>
+          {discount > 0 && <div className="text-xs text-muted-foreground">Discount −Rs. {discount.toFixed(2)}</div>}
         </div>
 
         <Button
