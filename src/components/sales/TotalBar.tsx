@@ -35,8 +35,13 @@ export const TotalBar: React.FC<TotalBarProps> = React.memo(({
         </div>
 
         <div className="text-center">
+          {discount > 0 && (
+            <div className="text-xs text-muted-foreground">
+              <div>Subtotal Rs. {(grandTotal + discount).toFixed(2)}</div>
+              <div>Discount −Rs. {discount.toFixed(2)}</div>
+            </div>
+          )}
           <div className="text-xl font-bold text-foreground">Rs. {grandTotal.toFixed(2)}</div>
-          {discount > 0 && <div className="text-xs text-muted-foreground">Discount −Rs. {discount.toFixed(2)}</div>}
         </div>
 
         <Button

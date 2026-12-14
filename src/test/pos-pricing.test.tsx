@@ -1,12 +1,17 @@
-import { act, renderHook } from '@testing-library/react';
+import { act, fireEvent, render, renderHook, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { KeyboardEvent } from 'react';
-import { lineAmount, parsePOSQuantity } from '@/lib/pos-pricing';
+import { lineAmount, parsePOSQuantity, parseSalesQuantity } from '@/lib/pos-pricing';
 import { usePOSData } from '@/hooks/usePOSData';
+import { SalesRowComponent } from '@/components/sales/SalesRow';
+import { PaymentSection } from '@/components/sales/PaymentSection';
 
-const { addReceipt } = vi.hoisted(() => ({ addReceipt: vi.fn() }));
+const { addReceipt, products } = vi.hoisted(() => ({
+  addReceipt: vi.fn(),
+  products: [{ id: 'chilli', name: 'Chilli Pieces', price: 2400 }],
+}));
 vi.mock('@/contexts/ReceiptsContext', () => ({ useReceipts: () => ({ addReceipt }) }));
-vi.mock('@/contexts/ProductsContext', () => ({ useProducts: () => ({ refreshProducts: vi.fn() }) }));
+vi.mock('@/contexts/ProductsContext', () => ({ useProducts: () => ({ refreshProducts: vi.fn(), products }) }));
 vi.mock('@/hooks/use-toast', () => ({ useToast: () => ({ toast: vi.fn() }) }));
 
 beforeEach(() => {
@@ -14,6 +19,59 @@ beforeEach(() => {
   addReceipt.mockReset();
 });
 describe('POS prices', () => {
+  it('accepts whole gram shorthand on Sales and keeps explicit units and decimal kilos', () => {
+    expect(parseSalesQuantity('500')).toBe(0.5);
+    expect(parseSalesQuantity('500g')).toBe(0.5);
+    expect(parseSalesQuantity('0.5')).toBe(0.5);
+    expect(parseSalesQuantity('2')).toBe(2);
+    expect(parseSalesQuantity('100kg')).toBe(100);
+    expect(parsePOSQuantity('500')).toBe(500);
+  });
+
+  it('shows the weight-adjusted rate and applies discounts from either input', async () => {
+    function SaleForm() {
+      const pos = usePOSData('sales');
+      const row = pos.rows[0];
+      if (!row) throw new Error('Missing sale row');
+      return (
+        <>
+          <table><tbody>
+            <SalesRowComponent row={row} onUpdate={pos.updateRow} onDelete={pos.deleteRow}
+              onKeyDown={pos.handleKeyDown} inputRefs={pos.inputRefs} />
+          </tbody></table>
+          <PaymentSection grandTotal={pos.grandTotal} discount={pos.discount} paidAmount={pos.paidAmount}
+            onPaidAmountChange={pos.setPaidAmount} dueDate={pos.dueDate} onDueDateChange={pos.setDueDate} />
+        </>
+      );
+    }
+
+    render(<SaleForm />);
+    fireEvent.change(screen.getByPlaceholderText('Search item...'), { target: { value: 'Chilli' } });
+    const item = await screen.findByRole('button', { name: /Chilli Pieces.*2400\.00\/kg/ });
+    fireEvent.mouseDown(item);
+
+    const qty = screen.getByRole('textbox', { name: 'Quantity' });
+    fireEvent.change(qty, { target: { value: '500' } });
+    fireEvent.blur(qty);
+    expect(qty).toHaveValue('500g');
+    const rate = screen.getByRole('spinbutton', { name: 'Rate for quantity' });
+    const amount = screen.getByRole('spinbutton', { name: 'Amount' });
+    const discount = screen.getByRole('spinbutton', { name: 'Discount' });
+    expect(rate).toHaveValue(1200);
+    expect(amount).toHaveValue(1200);
+
+    fireEvent.change(discount, { target: { value: '100' } });
+    fireEvent.blur(discount);
+    expect(rate).toHaveValue(1200);
+    expect(amount).toHaveValue(1100);
+    expect(screen.getByText('Discount −Rs. 100.00')).toBeInTheDocument();
+    expect(screen.getAllByText('Rs. 1100.00')).toHaveLength(2);
+
+    fireEvent.change(amount, { target: { value: '1150' } });
+    expect(rate).toHaveValue(1200);
+    expect(discount).toHaveValue(50);
+  });
+
   it('calculates Rs.500 for 500g at Rs.1000 per kg', () => {
     expect(lineAmount(parsePOSQuantity('500g'), 1000)).toBe(500);
   });

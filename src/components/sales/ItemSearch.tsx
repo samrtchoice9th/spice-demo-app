@@ -123,7 +123,7 @@ export const ItemSearch: React.FC<ItemSearchProps> = React.memo(({
               onMouseDown={() => selectItem(product)}
             >
               <span className="text-foreground">{product.name}</span>
-              <span className="text-muted-foreground">Rs.{product.price.toFixed(2)}</span>
+              <span className="text-muted-foreground">Rs.{product.price.toFixed(2)}/kg</span>
             </button>
           ))}
         </div>

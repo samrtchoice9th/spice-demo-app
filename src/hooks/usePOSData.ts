@@ -19,7 +19,7 @@ export interface POSErrors {
 }
 
 type POSType = 'sales' | 'purchase';
-export type POSInputField = 'name' | 'qty' | 'price' | 'rate' | 'salePrice';
+export type POSInputField = 'name' | 'qty' | 'price' | 'salePrice' | 'discount';
 
 const DRAFT_MAX_AGE = 24 * 60 * 60 * 1000;
 
@@ -166,11 +166,9 @@ export const usePOSData = (type: POSType) => {
         setTimeout(() => inputRefs.current[`${rowId}-qty`]?.focus(), 0);
       } else if (field === 'qty' && row.qty > 0) {
         setTimeout(() => { const el = inputRefs.current[`${rowId}-price`]; el?.focus(); el?.select(); }, 0);
-      } else if (field === 'rate') {
-        setTimeout(() => { const el = inputRefs.current[`${rowId}-price`]; el?.focus(); el?.select(); }, 0);
       } else if (field === 'price' && type === 'purchase') {
         setTimeout(() => { const el = inputRefs.current[`${rowId}-salePrice`]; el?.focus(); el?.select(); }, 0);
-      } else if ((field === 'price' || field === 'salePrice') && row.price > 0) {
+      } else if ((field === 'price' || field === 'salePrice' || field === 'discount') && row.price > 0) {
         if (idx === prev.length - 1) {
           const newRow = createEmptyRow();
           setTimeout(() => {

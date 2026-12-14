@@ -5,6 +5,13 @@ export function parsePOSQuantity(text: string): number {
   return Number(match[1]) / (match[2]?.toLowerCase() === 'g' ? 1000 : 1);
 }
 
+export function parseSalesQuantity(text: string): number {
+  const input = text.trim();
+  const qty = parsePOSQuantity(input);
+  // Sales accepts gram shorthand such as 500 alongside 500g and 0.5kg.
+  return /^[+-]?\d+$/.test(input) && Math.abs(qty) >= 100 ? qty / 1000 : qty;
+}
+
 const receiptWeight = new Intl.NumberFormat('en', {
   useGrouping: false,
   maximumFractionDigits: 9,
