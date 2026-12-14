@@ -31,3 +31,47 @@ it('sends the same quantity units to RawBT', () => {
   expect(payload).toMatch(/Clove\s+1\.25kg\s+1000\.00\s+1250\.00/);
   expect(payload).toMatch(/Cumin\s+125\.5g\s+1000\.00\s+125\.50/);
 });
+
+const discountedSale = {
+  ...receipt,
+  type: 'sales' as const,
+  items: [
+    { id: 'chilli', itemName: 'Chilli Pieces', qty: 0.5, price: 2400, total: 1100 },
+    { id: 'turmeric', itemName: 'Turmeric', qty: 0.25, price: 4000, total: 980 },
+    { id: 'curry', itemName: 'Curry', qty: 0.5, price: 1200, total: 600 },
+  ],
+  totalAmount: 2680,
+};
+
+it('shows sales rates for the selected quantity and reconciles all discounts in the print summary', () => {
+  const doc = new DOMParser().parseFromString(buildThermalHtml(discountedSale), 'text/html');
+  const cells = [...doc.querySelectorAll('tbody tr:first-child td')].map(cell => cell.textContent);
+  expect(cells).toEqual(['Chilli Pieces', '500g', '1200.00', '1100.00']);
+  expect([...doc.querySelectorAll('tbody td[colspan="4"]')].map(cell => cell.textContent))
+    .toEqual(['Discount: -Rs. 100.00', 'Discount: -Rs. 20.00']);
+  expect(doc.body.textContent).toMatch(/SubtotalRs\. 2800\.00\s+Total Discount-Rs\. 120\.00\s+TOTAL: Rs\. 2680\.00/);
+});
+
+it('prints sales rate and discount details through RawBT', () => {
+  const location = { href: '' };
+  vi.stubGlobal('window', { location });
+  vi.stubGlobal('navigator', { userAgent: 'Android' });
+
+  expect(printToRawBT(discountedSale)).toBe(true);
+  const payload = decodeURIComponent(location.href.split('#')[0]?.split('text=')[1] ?? '');
+  expect(payload).toMatch(/Chilli Pieces\s+500g\s+1200\.00\s+1100\.00\n\s+Discount: -Rs\. 100\.00/);
+  expect(payload).toContain('Subtotal: Rs. 2800.00\nTotal Discount: -Rs. 120.00\n');
+  expect(payload).toContain('TOTAL: Rs. 2680.00');
+});
+
+it('keeps purchase prices per unit and only shows discounts when a sale has one', () => {
+  const purchase = buildThermalHtml({ ...receipt, type: 'purchase' });
+  expect(purchase).toContain('>PRICE</th>');
+  expect(purchase).toContain('>900.00</td>');
+  expect(purchase).not.toContain('Total Discount');
+
+  const sale = buildThermalHtml({ ...receipt, type: 'sales' });
+  expect(sale).toContain('>RATE</th>');
+  expect(sale).toContain('>450.00</td>');
+  expect(sale).not.toContain('Total Discount');
+});

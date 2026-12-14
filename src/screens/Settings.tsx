@@ -13,13 +13,14 @@ import { buildThermalHtml } from '@/utils/printReceipt';
 
 const sampleThermalReceipt = {
   invoiceNumber: 'SAMPLE',
+  type: 'sales' as const,
   date: '2026-12-14',
   time: '10:30 AM',
   items: [
-    { id: 'sample-chilli', itemName: 'Chilli powder', qty: 1, price: 1400, total: 1400 },
+    { id: 'sample-chilli', itemName: 'Chilli Pieces', qty: 0.5, price: 2400, total: 1100 },
     { id: 'sample-turmeric', itemName: 'Turmeric powder', qty: 0.5, price: 900, total: 450 },
   ],
-  totalAmount: 1850,
+  totalAmount: 1550,
 };
 
 const Settings = () => {

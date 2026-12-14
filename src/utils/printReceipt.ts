@@ -1,18 +1,28 @@
-// @ts-nocheck -- migrated legacy code; predates this project's strict type settings
-import { TableRow } from '@/types/table';
-import { ReceiptItem, Receipt } from '@/contexts/ReceiptsContext';
+import type { TableRow } from '@/types/table';
+import type { ReceiptItem, Receipt } from '@/contexts/ReceiptsContext';
 import { APP_NAME, RECEIPT_NAME_LINES, SHOP_ADDRESS, SHOP_TELEPHONE } from '@/config/branding';
-import { formatReceiptQuantity } from '@/lib/pos-pricing';
+import { formatReceiptQuantity, lineAmount, lineDiscount, roundMoney } from '@/lib/pos-pricing';
+
+type ThermalReceipt = Pick<Receipt, 'date' | 'time' | 'items' | 'totalAmount'> &
+  Partial<Pick<Receipt, 'id' | 'type'>> & { invoiceNumber?: string };
 
 // ---------- Helpers ----------
 
 /** Stable invoice number derived from receipt id. Never random. */
 export const getInvoiceNumber = (receipt: { id?: string; invoiceNumber?: string } | undefined | null): string => {
   if (!receipt) return 'INVM-000000';
-  const anyR = receipt as any;
-  if (anyR.invoiceNumber) return String(anyR.invoiceNumber);
+  if (receipt.invoiceNumber) return String(receipt.invoiceNumber);
   if (receipt.id) return `INVM-${receipt.id.slice(-6).toUpperCase()}`;
   return 'INVM-000000';
+};
+
+const getThermalPricing = (items: ReceiptItem[], type: ThermalReceipt['type']) => {
+  const lines = items.map(item => ({
+    ...item,
+    rate: type === 'sales' ? lineAmount(item.qty, item.price) : item.price,
+    discount: type === 'sales' ? lineDiscount(item.qty, item.price, item.total) : 0,
+  }));
+  return { lines, discount: roundMoney(lines.reduce((sum, line) => sum + line.discount, 0)) };
 };
 
 // ---------- 80mm Thermal HTML for Desktop browser printing ----------
@@ -77,22 +87,22 @@ const THERMAL_CSS = `
   }
 `;
 
-export const buildThermalHtml = (
-  receipt: Pick<Receipt, 'date' | 'time' | 'items' | 'totalAmount'> & { id?: string; invoiceNumber?: string },
-): string => {
+export const buildThermalHtml = (receipt: ThermalReceipt): string => {
   const invoiceNumber = escapeHtml(getInvoiceNumber(receipt));
   const date = receipt.date || '';
   const time = receipt.time || '';
   const items: ReceiptItem[] = receipt.items || [];
   const totalAmount = Number(receipt.totalAmount || 0);
+  const { lines, discount } = getThermalPricing(items, receipt.type);
 
-  const itemsHtml = items.map(it => `
+  const itemsHtml = lines.map(it => `
     <tr>
       <td class="item-name">${escapeHtml(it.itemName)}</td>
       <td class="num">${formatReceiptQuantity(Number(it.qty))}</td>
-      <td class="num">${Number(it.price).toFixed(2)}</td>
+      <td class="num">${Number(it.rate).toFixed(2)}</td>
       <td class="num">${Number(it.total).toFixed(2)}</td>
     </tr>
+    ${it.discount > 0 ? `<tr><td colspan="4" class="right">Discount: -Rs. ${it.discount.toFixed(2)}</td></tr>` : ''}
   `).join('');
 
   return `<!DOCTYPE html>
@@ -115,13 +125,17 @@ export const buildThermalHtml = (
       <tr>
         <th>ITEM</th>
         <th class="num">QTY</th>
-        <th class="num">PRICE</th>
+        <th class="num">${receipt.type === 'sales' ? 'RATE' : 'PRICE'}</th>
         <th class="num">AMT</th>
       </tr>
     </thead>
     <tbody>${itemsHtml}</tbody>
   </table>
   <div class="divider"></div>
+  ${discount > 0 ? `
+    <div class="row"><span>Subtotal</span><span>Rs. ${(totalAmount + discount).toFixed(2)}</span></div>
+    <div class="row"><span>Total Discount</span><span>-Rs. ${discount.toFixed(2)}</span></div>
+  ` : ''}
   <div class="center total-box total">TOTAL: Rs. ${totalAmount.toFixed(2)}</div>
   <div class="center">Items: ${items.length}</div>
   <div class="divider"></div>
@@ -144,7 +158,7 @@ const escapeHtml = (s: string): string =>
  * Works with USB thermal printers such as XPrinter XP-80C when
  * 80mm paper is selected in the OS print dialog.
  */
-export const printDesktopReceipt = (receipt: any): void => {
+export const printDesktopReceipt = (receipt: ThermalReceipt | null | undefined): void => {
   if (!receipt || !receipt.items || receipt.items.length === 0) {
     alert('No items to print');
     return;
@@ -303,7 +317,7 @@ export const printReceipt = (
 // ---------- RawBT (Android only) ----------
 
 export const printToRawBT = (
-  rowsOrReceipt: TableRow[] | any,
+  rowsOrReceipt: TableRow[] | ThermalReceipt | null | undefined,
   titleOrUnused?: string,
   calculateTotal?: () => number,
   addReceipt?: (receipt: { type: 'purchase' | 'sales' | 'adjustment'; items: ReceiptItem[]; totalAmount: number }) => void,
@@ -322,6 +336,7 @@ export const printToRawBT = (
   let dateStr = '';
   let timeStr = '';
   let invoiceNumber = '';
+  let receiptType: ThermalReceipt['type'] = type;
 
   const isRowsCall = Array.isArray(rowsOrReceipt);
 
@@ -350,21 +365,22 @@ export const printToRawBT = (
     if (addReceipt && type) {
       addReceipt({ type, items: receiptItems, totalAmount });
     }
-    invoiceNumber = getInvoiceNumber({ id: undefined });
+    invoiceNumber = getInvoiceNumber(null);
   } else {
-    const receipt = rowsOrReceipt as Receipt;
+    const receipt = rowsOrReceipt;
     if (!receipt?.items?.length) {
       alert('No items to print');
       return false;
     }
     receiptItems = receipt.items;
+    receiptType = receipt.type;
     totalAmount = receipt.totalAmount;
     dateStr = receipt.date || '';
     timeStr = receipt.time || '';
     invoiceNumber = getInvoiceNumber(receipt);
   }
 
-  const escPos = generateESCPOSText(invoiceNumber, dateStr, timeStr, receiptItems, totalAmount);
+  const escPos = generateESCPOSText(invoiceNumber, dateStr, timeStr, receiptItems, totalAmount, receiptType);
   const rawbtUrl = `intent://print?text=${encodeURIComponent(escPos)}#Intent;scheme=rawbt;package=ru.a402d.rawbtprinter;end`;
 
   try {
@@ -384,6 +400,7 @@ function generateESCPOSText(
   time: string,
   items: ReceiptItem[],
   total: number,
+  type: ThermalReceipt['type'],
 ): string {
   const ESC = '\x1B';
   const INIT = ESC + '@';
@@ -396,6 +413,7 @@ function generateESCPOSText(
   const CUT = ESC + 'i';
   const formatLine = (name: string, qty: string, price: string, amount: string) =>
     `${name.padEnd(13)} ${qty.padStart(6)} ${price.padStart(7)} ${amount.padStart(7)}`;
+  const { lines, discount } = getThermalPricing(items, type);
 
   let r = INIT;
   r += CENTER + DBL_ON + BOLD_ON + RECEIPT_NAME_LINES.join('\n') + BOLD_OFF + DBL_OFF + '\n';
@@ -405,13 +423,18 @@ function generateESCPOSText(
   r += `Invoice: ${invoiceNumber}\n`;
   r += `${date}  ${time}\n`;
   r += '--------------------------------\n';
-  r += BOLD_ON + formatLine('ITEM', 'QTY', 'PRICE', 'AMT') + BOLD_OFF + '\n';
+  r += BOLD_ON + formatLine('ITEM', 'QTY', type === 'sales' ? 'RATE' : 'PRICE', 'AMT') + BOLD_OFF + '\n';
   r += '--------------------------------\n';
-  items.forEach(it => {
+  lines.forEach(it => {
     const name = it.itemName.length > 13 ? it.itemName.slice(0, 10) + '...' : it.itemName;
-    r += formatLine(name, formatReceiptQuantity(Number(it.qty)), it.price.toFixed(2), it.total.toFixed(2)) + '\n';
+    r += formatLine(name, formatReceiptQuantity(Number(it.qty)), it.rate.toFixed(2), it.total.toFixed(2)) + '\n';
+    if (it.discount > 0) r += `  Discount: -Rs. ${it.discount.toFixed(2)}\n`;
   });
   r += '================================\n';
+  if (discount > 0) {
+    r += `Subtotal: Rs. ${(total + discount).toFixed(2)}\n`;
+    r += `Total Discount: -Rs. ${discount.toFixed(2)}\n`;
+  }
   r += CENTER + BOLD_ON + `TOTAL: Rs. ${total.toFixed(2)}` + BOLD_OFF + '\n';
   r += '================================\n';
   r += `Items: ${items.length}\n\n`;
