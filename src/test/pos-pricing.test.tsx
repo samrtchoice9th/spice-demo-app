@@ -28,7 +28,7 @@ describe('POS prices', () => {
     expect(parsePOSQuantity('500')).toBe(500);
   });
 
-  it('shows the weight-adjusted rate and applies discounts from either input', async () => {
+  it('keeps the weight-adjusted rate and shows amount reductions in the summary', async () => {
     function SaleForm() {
       const pos = usePOSData('sales');
       const row = pos.rows[0];
@@ -56,12 +56,12 @@ describe('POS prices', () => {
     expect(qty).toHaveValue('500g');
     const rate = screen.getByRole('spinbutton', { name: 'Rate for quantity' });
     const amount = screen.getByRole('spinbutton', { name: 'Amount' });
-    const discount = screen.getByRole('spinbutton', { name: 'Discount' });
+    expect(screen.queryByRole('spinbutton', { name: 'Discount' })).not.toBeInTheDocument();
     expect(rate).toHaveValue(1200);
     expect(amount).toHaveValue(1200);
 
-    fireEvent.change(discount, { target: { value: '100' } });
-    fireEvent.blur(discount);
+    fireEvent.change(amount, { target: { value: '1100' } });
+    fireEvent.blur(amount);
     expect(rate).toHaveValue(1200);
     expect(amount).toHaveValue(1100);
     expect(screen.getByText('Discount −Rs. 100.00')).toBeInTheDocument();
@@ -69,7 +69,7 @@ describe('POS prices', () => {
 
     fireEvent.change(amount, { target: { value: '1150' } });
     expect(rate).toHaveValue(1200);
-    expect(discount).toHaveValue(50);
+    expect(screen.getByText('Discount −Rs. 50.00')).toBeInTheDocument();
   });
 
   it('calculates Rs.500 for 500g at Rs.1000 per kg', () => {
