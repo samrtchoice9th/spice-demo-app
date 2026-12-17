@@ -265,14 +265,14 @@ const Settings = () => {
               <DialogContent className="w-[calc(100%-1rem)] max-w-sm gap-3 rounded-lg p-4 sm:p-6">
                 <DialogHeader className="pr-6 text-left">
                   <DialogTitle>Thermal Receipt Preview</DialogTitle>
-                  <DialogDescription>Sample receipt for 80 mm paper.</DialogDescription>
+                  <DialogDescription>Sample receipt for 76 mm and 80 mm paper.</DialogDescription>
                 </DialogHeader>
                 <div className="flex justify-center rounded-md border border-border bg-white">
                   <iframe
                     title="Sample thermal receipt"
                     sandbox=""
                     srcDoc={buildThermalHtml(sampleThermalReceipt)}
-                    className="block h-[min(56dvh,22rem)] w-full max-w-[84mm]"
+                    className="block h-[min(56dvh,22rem)] w-full max-w-[76mm]"
                   />
                 </div>
               </DialogContent>
@@ -284,8 +284,8 @@ const Settings = () => {
                 <div>
                   <div className="font-medium text-foreground">Windows Desktop</div>
                   <div className="text-sm text-muted-foreground mt-1">
-                    Prints directly to your USB thermal printer (e.g. <strong>XPrinter XP-80C</strong>)
-                    through the browser print dialog. Select the XPrinter and 80mm paper when the dialog appears.
+                    Select your USB receipt printer in the browser print dialog. Use 76 mm paper for the
+                    Xprinter XP-C76IIH dot-matrix printer or 80 mm for the XP-80C thermal printer.
                   </div>
                 </div>
               </div>
@@ -303,7 +303,7 @@ const Settings = () => {
                       chrome.exe --kiosk-printing --app=https://your-app-url
                     </code>
                     <p>
-                      Then set the <strong>XPrinter XP-80C</strong> as your Windows default printer (80mm paper).
+                      Then set your receipt printer as the Windows default printer and select its roll width.
                       Receipts will print instantly with no dialog.
                     </p>
                   </div>
