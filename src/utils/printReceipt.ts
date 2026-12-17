@@ -40,6 +40,7 @@ const THERMAL_CSS = `
   }
   body {
     box-sizing: border-box;
+    container-type: inline-size;
     width: 100%;
     max-width: 80mm;
     margin: 0;
@@ -54,20 +55,38 @@ const THERMAL_CSS = `
   .center { text-align: center; }
   .bold   { font-weight: 700; }
   .xl     { font-size: 21px; }
-  .total  { font-size: 23px; }
+  .total  { font-size: 23px; white-space: nowrap; }
   .sm     { font-size: 14px; }
   .row    { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 6px; }
   .divider{ border-top: 2px solid #000000; margin: 2mm 0; }
   table   { width: 100%; border-collapse: collapse; }
-  th, td  { padding: 1.2mm 2px; font-size: 15px; vertical-align: top; overflow-wrap: anywhere; }
+  th, td  { padding: 1.2mm 2px; font-size: 15px; vertical-align: top; }
   th      { text-align: left; border-bottom: 2px solid #000000; }
   td      { border-bottom: 1px solid #000000; }
-  td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
-  .item-name { max-width: 30mm; }
+  .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .item-name { max-width: 30mm; overflow-wrap: anywhere; }
   .total-box {
     border: 2px solid #000000;
     padding: 2mm;
     margin: 2mm 0;
+  }
+  @container (max-width: 245px) {
+    table, thead, tbody { display: block; }
+    tr {
+      display: grid;
+      grid-template-columns: 0.75fr 1fr 1fr;
+      break-inside: avoid;
+    }
+    .item-heading { display: none; }
+    .item-name {
+      grid-column: 1 / -1;
+      max-width: none;
+      padding-bottom: 0;
+      border-bottom: 0;
+    }
+    .num { font-size: clamp(12px, 6.5cqi, 15px); }
+    .total { font-size: clamp(14px, 8cqi, 23px); }
+    .total-box { padding-inline: 1mm; }
   }
 `;
 
@@ -106,7 +125,7 @@ export const buildThermalHtml = (receipt: ThermalReceipt): string => {
   <table>
     <thead>
       <tr>
-        <th>ITEM</th>
+        <th class="item-heading">ITEM</th>
         <th class="num">QTY</th>
         <th class="num">${receipt.type === 'sales' ? 'RATE' : 'PRICE'}</th>
         <th class="num">AMT</th>
