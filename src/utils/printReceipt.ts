@@ -6,6 +6,13 @@ import { formatReceiptQuantity, lineAmount, lineDiscount, roundMoney } from '@/l
 type ThermalReceipt = Pick<Receipt, 'date' | 'time' | 'items' | 'totalAmount'> &
   Partial<Pick<Receipt, 'id' | 'type'>> & { invoiceNumber?: string; customerName?: string | null };
 
+const RECEIPT_FOOTER_LINES = [
+  'Thank you for your business!',
+  'Visit us again',
+  'Software by Ihsan Ai solution',
+  '0775925383',
+];
+
 // ---------- Helpers ----------
 
 /** Stable invoice number derived from receipt id. Never random. */
@@ -56,6 +63,7 @@ const THERMAL_CSS = `
   .xl     { font-size: 18px; }
   .total  { font-size: 19px; white-space: nowrap; }
   .sm     { font-size: 13px; }
+  .receipt-meta, .receipt-footer { font-size: 12px; }
   .customer { overflow-wrap: anywhere; }
   .row    { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 6px; }
   .divider{ border-top: 2px solid #000000; margin: 2mm 0; }
@@ -80,7 +88,6 @@ const THERMAL_CSS = `
 export const buildThermalHtml = (receipt: ThermalReceipt): string => {
   const invoiceNumber = escapeHtml(getInvoiceNumber(receipt));
   const date = receipt.date || '';
-  const time = receipt.time || '';
   const items: ReceiptItem[] = receipt.items || [];
   const totalAmount = Number(receipt.totalAmount || 0);
   const { lines, discount } = getThermalPricing(items, receipt.type);
@@ -106,9 +113,11 @@ export const buildThermalHtml = (receipt: ThermalReceipt): string => {
   <div class="center sm">${escapeHtml(SHOP_ADDRESS)}</div>
   <div class="center sm">${escapeHtml(SHOP_TELEPHONE)}</div>
   <div class="divider"></div>
-  <div>Invoice: ${invoiceNumber}</div>
-  ${receipt.customerName ? `<div class="customer">Customer: ${escapeHtml(receipt.customerName)}</div>` : ''}
-  <div class="row"><span>Date: ${escapeHtml(date)}</span><span>Time: ${escapeHtml(time)}</span></div>
+  <div class="receipt-meta">
+    <div>Invoice: ${invoiceNumber}</div>
+    ${receipt.customerName ? `<div class="customer">Customer: ${escapeHtml(receipt.customerName)}</div>` : ''}
+    <div>Date: ${escapeHtml(date)}</div>
+  </div>
   <div class="divider"></div>
   <table>
     <thead>
@@ -129,8 +138,9 @@ export const buildThermalHtml = (receipt: ThermalReceipt): string => {
   <div class="center total-box total">TOTAL: Rs. ${totalAmount.toFixed(2)}</div>
   <div class="center">Items: ${items.length}</div>
   <div class="divider"></div>
-  <div class="center">Thank you for your business!</div>
-  <div class="center">Visit us again</div>
+  <div class="center receipt-footer">
+    ${RECEIPT_FOOTER_LINES.map(line => `<div>${escapeHtml(line)}</div>`).join('')}
+  </div>
 </body>
 </html>`;
 };
@@ -323,7 +333,6 @@ export const printToRawBT = (
   let receiptItems: ReceiptItem[] = [];
   let totalAmount = 0;
   let dateStr = '';
-  let timeStr = '';
   let invoiceNumber = '';
   let receiptType: ThermalReceipt['type'] = type;
   let customerName: ThermalReceipt['customerName'];
@@ -350,7 +359,6 @@ export const printToRawBT = (
     totalAmount = calculateTotal ? calculateTotal() : receiptItems.reduce((s, r) => s + r.total, 0);
     const now = new Date();
     dateStr = now.toLocaleDateString('en-GB', { timeZone: 'Asia/Colombo' });
-    timeStr = now.toLocaleTimeString('en-GB', { timeZone: 'Asia/Colombo' });
 
     if (addReceipt && type) {
       addReceipt({ type, items: receiptItems, totalAmount });
@@ -367,11 +375,10 @@ export const printToRawBT = (
     customerName = receipt.customerName;
     totalAmount = receipt.totalAmount;
     dateStr = receipt.date || '';
-    timeStr = receipt.time || '';
     invoiceNumber = getInvoiceNumber(receipt);
   }
 
-  const escPos = generateESCPOSText(invoiceNumber, dateStr, timeStr, receiptItems, totalAmount, receiptType, customerName);
+  const escPos = generateESCPOSText(invoiceNumber, dateStr, receiptItems, totalAmount, receiptType, customerName);
   const rawbtUrl = `intent://print?text=${encodeURIComponent(escPos)}#Intent;scheme=rawbt;package=ru.a402d.rawbtprinter;end`;
 
   try {
@@ -388,7 +395,6 @@ export const printToRawBT = (
 function generateESCPOSText(
   invoiceNumber: string,
   date: string,
-  time: string,
   items: ReceiptItem[],
   total: number,
   type: ThermalReceipt['type'],
@@ -398,6 +404,8 @@ function generateESCPOSText(
   const INIT = ESC + '@';
   const CENTER = ESC + 'a' + '\x01';
   const LEFT = ESC + 'a' + '\x00';
+  const FONT_SMALL = ESC + 'M' + '\x01';
+  const FONT_NORMAL = ESC + 'M' + '\x00';
   const CUT = ESC + 'i';
   const formatLine = (name: string, qty: string, price: string, amount: string) =>
     `${name.padEnd(13)} ${qty.padStart(6)} ${price.padStart(7)} ${amount.padStart(7)}`;
@@ -407,11 +415,11 @@ function generateESCPOSText(
   r += CENTER + RECEIPT_NAME_LINES.join('\n') + '\n';
   r += CENTER + SHOP_ADDRESS + '\n' + SHOP_TELEPHONE + '\n';
   r += '--------------------------------\n';
-  r += LEFT;
+  r += LEFT + FONT_SMALL;
   r += `Invoice: ${invoiceNumber}\n`;
   if (customerName) r += `Customer: ${customerName.replace(/[\x00-\x1f\x7f]/g, ' ')}\n`;
-  r += `${date}  ${time}\n`;
-  r += '--------------------------------\n';
+  r += `Date: ${date}\n`;
+  r += FONT_NORMAL + '--------------------------------\n';
   r += formatLine('ITEM', 'QTY', type === 'sales' ? 'RATE' : 'PRICE', 'AMT') + '\n';
   r += '--------------------------------\n';
   lines.forEach(it => {
@@ -426,8 +434,7 @@ function generateESCPOSText(
   r += CENTER + `TOTAL: Rs. ${total.toFixed(2)}\n`;
   r += '================================\n';
   r += `Items: ${items.length}\n\n`;
-  r += 'Thank you for your business!\n';
-  r += 'Visit us again\n\n\n';
+  r += FONT_SMALL + RECEIPT_FOOTER_LINES.join('\n') + FONT_NORMAL + '\n\n\n';
   r += CUT;
   return r;
 }

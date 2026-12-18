@@ -48,6 +48,10 @@ it('shows sales rates for the selected quantity and reconciles all discounts in 
   const doc = new DOMParser().parseFromString(buildThermalHtml(discountedSale), 'text/html');
   const cells = [...doc.querySelectorAll('tbody tr:first-child td')].map(cell => cell.textContent);
   expect(doc.querySelector('.customer')?.textContent).toBe('Customer: Mafaz & Sons');
+  expect(doc.querySelector('.receipt-meta')?.textContent).toContain('Date: 2026-12-14');
+  expect(doc.body.textContent).not.toContain(receipt.time);
+  expect([...doc.querySelectorAll('.receipt-footer > div')].slice(-2).map(line => line.textContent))
+    .toEqual(['Software by Ihsan Ai solution', '0775925383']);
   expect(cells).toEqual(['Chilli Pieces', '500g', '1200.0', '1100.0']);
   expect(doc.querySelectorAll('tbody tr')).toHaveLength(discountedSale.items.length);
   expect(doc.querySelector('tbody')?.textContent).not.toContain('Discount');
@@ -63,6 +67,9 @@ it('prints sales rate and discount details through RawBT', () => {
   const payload = decodeURIComponent(location.href.split('#')[0]?.split('text=')[1] ?? '');
   expect(payload).toMatch(/Chilli Pieces\s+500g\s+1200\.0(?!\d)\s+1100\.0(?!\d)\nTurmeric/);
   expect(payload).toContain('Customer: Mafaz & Sons\n');
+  expect(payload).toContain('Date: 2026-12-14\n');
+  expect(payload).not.toContain(receipt.time);
+  expect(payload).toContain('Software by Ihsan Ai solution\n0775925383');
   expect(payload.match(/Discount/g)).toHaveLength(1);
   expect(payload).toContain('Subtotal: Rs. 2800.00\nTotal Discount: -Rs. 120.00\n');
   expect(payload).toContain('TOTAL: Rs. 2680.00');
