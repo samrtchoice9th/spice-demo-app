@@ -13,7 +13,7 @@ import { Supplier } from '@/services/supplierService';
 const Purchase = () => {
   const {
     rows, errors, isSaving, showSuccess, setShowSuccess,
-    lastSavedRows, grandTotal, distinctItems, inputRefs,
+    lastSavedReceipt, grandTotal, distinctItems, inputRefs,
     updateRow, addRow, deleteRow, handleKeyDown, handleSave,
     paidAmount, setPaidAmount, dueDate, setDueDate,
     setSelectedContactId,
@@ -88,11 +88,9 @@ const Purchase = () => {
         onSave={handleSave} onAddRow={addRow} />
 
       <SaveSuccessModal open={showSuccess} onClose={() => setShowSuccess(false)}
-        savedRows={lastSavedRows} type="purchase"
-        customerName={selectedSupplier?.name}
-        customerWhatsApp={selectedSupplier?.whatsapp_number}
-        paidAmount={paidAmount}
-        dueAmount={Math.max(0, grandTotal - paidAmount)}
+        receipt={lastSavedReceipt}
+        customerName={selectedSupplier?.name ?? null}
+        customerWhatsApp={selectedSupplier?.whatsapp_number ?? null}
       />
     </div>
   );

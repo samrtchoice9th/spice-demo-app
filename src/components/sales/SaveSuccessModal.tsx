@@ -4,7 +4,7 @@ import {
 } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Printer, X, CheckCircle } from 'lucide-react';
-import { POSRow } from '@/hooks/usePOSData';
+import type { Receipt } from '@/contexts/ReceiptsContext';
 import { useReceiptPrintHandler } from '@/components/ReceiptPrintHandler';
 import { WhatsAppButton } from '@/components/WhatsAppButton';
 import { RECEIPT_NAME_LINES, SHOP_ADDRESS, SHOP_TELEPHONE } from '@/config/branding';
@@ -12,46 +12,22 @@ import { RECEIPT_NAME_LINES, SHOP_ADDRESS, SHOP_TELEPHONE } from '@/config/brand
 interface SaveSuccessModalProps {
   open: boolean;
   onClose: () => void;
-  savedRows: POSRow[];
-  type?: 'sales' | 'purchase';
+  receipt: Receipt | null;
   customerName?: string | null;
   customerWhatsApp?: string | null;
-  paidAmount?: number;
-  dueAmount?: number;
 }
 
 export const SaveSuccessModal: React.FC<SaveSuccessModalProps> = ({
-  open, onClose, savedRows, type = 'sales',
-  customerName, customerWhatsApp, paidAmount = 0, dueAmount = 0,
+  open, onClose, receipt, customerName, customerWhatsApp,
 }) => {
   const { printReceipt } = useReceiptPrintHandler();
+  if (!receipt) return null;
 
-  const grandTotal = savedRows.reduce((sum, r) => sum + r.total, 0);
+  const { type, items, totalAmount, date, time, paid_amount: paidAmount = 0, due_amount: dueAmount = 0 } = receipt;
   const label = type === 'purchase' ? 'Purchase' : 'Sale';
-  const now = new Date();
-  const dateStr = now.toLocaleDateString('en-GB', { timeZone: 'Asia/Colombo' });
-  const timeStr = now.toLocaleTimeString('en-GB', { timeZone: 'Asia/Colombo' });
-
-  const buildReceipt = () => ({
-    id:
-      (typeof crypto !== 'undefined' && 'randomUUID' in crypto)
-        ? crypto.randomUUID()
-        : `tmp-${Date.now()}`,
-    items: savedRows.map(r => ({
-      id: r.id,
-      itemName: r.name,
-      qty: r.qty,
-      price: r.price,
-      total: r.total,
-    })),
-    totalAmount: grandTotal,
-    type,
-    date: dateStr,
-    time: timeStr,
-  });
 
   const handlePrint = () => {
-    printReceipt(buildReceipt());
+    printReceipt({ ...receipt, customerName: type === 'sales' ? customerName ?? null : null });
     onClose();
   };
 
@@ -60,9 +36,9 @@ export const SaveSuccessModal: React.FC<SaveSuccessModalProps> = ({
     SHOP_ADDRESS,
     SHOP_TELEPHONE,
   ].join('\n');
-  const receiptText = `${receiptHeader}\nDate: ${dateStr} ${timeStr}\n${label}\n---------------\n${
-    savedRows.map(r => `${r.name} x${r.qty} = Rs.${r.total.toFixed(2)}`).join('\n')
-  }\n---------------\nTotal: Rs.${grandTotal.toFixed(2)}${
+  const receiptText = `${receiptHeader}\nDate: ${date} ${time}\n${label}\n---------------\n${
+    items.map(item => `${item.itemName} x${item.qty} = Rs.${item.total.toFixed(2)}`).join('\n')
+  }\n---------------\nTotal: Rs.${totalAmount.toFixed(2)}${
     paidAmount > 0 ? `\nPaid: Rs.${paidAmount.toFixed(2)}` : ''
   }${dueAmount > 0 ? `\nDue: Rs.${dueAmount.toFixed(2)}` : ''}`;
 
@@ -75,7 +51,7 @@ export const SaveSuccessModal: React.FC<SaveSuccessModalProps> = ({
             <DialogTitle>{label} Saved!</DialogTitle>
           </div>
           <DialogDescription>
-            {savedRows.length} item{savedRows.length !== 1 ? 's' : ''} — Total: Rs. {grandTotal.toFixed(2)}
+            {items.length} item{items.length !== 1 ? 's' : ''} — Total: Rs. {totalAmount.toFixed(2)}
             {customerName && <span className="block text-xs mt-1">Customer: {customerName}</span>}
             {dueAmount > 0 && <span className="block text-xs text-destructive mt-1">Due: Rs. {dueAmount.toFixed(2)}</span>}
           </DialogDescription>

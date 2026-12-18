@@ -13,6 +13,7 @@ import { buildThermalHtml } from '@/utils/printReceipt';
 
 const sampleThermalReceipt = {
   invoiceNumber: 'SAMPLE',
+  customerName: 'Sample Customer',
   type: 'sales' as const,
   date: '2026-12-14',
   time: '10:30 AM',

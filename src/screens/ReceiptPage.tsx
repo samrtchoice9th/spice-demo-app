@@ -2,6 +2,7 @@
 import React, { useState, useMemo, useEffect, useCallback } from 'react';
 import { useReceipts } from '@/contexts/ReceiptsContext';
 import { useProducts } from '@/contexts/ProductsContext';
+import { useCustomers } from '@/contexts/CustomersContext';
 import { ReceiptSummaryCards } from '@/components/ReceiptSummaryCards';
 import { ReceiptsTable } from '@/components/ReceiptsTable';
 import { EditReceiptDialog } from '@/components/EditReceiptDialog';
@@ -18,6 +19,7 @@ const ReceiptPage = () => {
   const [selectedYear, setSelectedYear] = useState(now.getFullYear());
   const { receipts, loading, updateReceipt, deleteReceipt, refreshReceipts } = useReceipts();
   const { refreshProducts } = useProducts();
+  const { customers } = useCustomers();
   const [editingReceipt, setEditingReceipt] = useState<ReceiptType | null>(null);
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
   const [highlightId, setHighlightId] = useState<string | null>(null);
@@ -117,7 +119,12 @@ const ReceiptPage = () => {
       <ReceiptsTable 
         receipts={receipts}
         onEdit={handleEditReceipt}
-        onPrint={printReceipt}
+        onPrint={receipt => printReceipt({
+          ...receipt,
+          customerName: receipt.type === 'sales'
+            ? customers.find(customer => customer.id === receipt.customer_id)?.name
+            : undefined,
+        })}
         onDelete={handleDeleteReceipt}
         highlightId={highlightId}
       />

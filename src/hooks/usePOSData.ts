@@ -1,6 +1,6 @@
 import { useState, useRef, useCallback, useEffect } from 'react';
 import { lineAmount, lineDiscount, rateFromAmount, roundMoney, salesLineAmount } from '@/lib/pos-pricing';
-import { useReceipts } from '@/contexts/ReceiptsContext';
+import { useReceipts, type Receipt } from '@/contexts/ReceiptsContext';
 import { useProducts } from '@/contexts/ProductsContext';
 import { useToast } from '@/hooks/use-toast';
 
@@ -75,7 +75,7 @@ export const usePOSData = (type: POSType) => {
   const [errors, setErrors] = useState<POSErrors>({});
   const [isSaving, setIsSaving] = useState(false);
   const [showSuccess, setShowSuccess] = useState(false);
-  const [lastSavedRows, setLastSavedRows] = useState<POSRow[]>([]);
+  const [lastSavedReceipt, setLastSavedReceipt] = useState<Receipt | null>(null);
   const [paidAmount, setPaidAmount] = useState(initialDraft?.paidAmount ?? 0);
   const [dueDate, setDueDate] = useState(initialDraft?.dueDate ?? '');
   const [selectedContactId, setSelectedContactId] = useState<string | null>(initialDraft?.selectedContactId ?? null);
@@ -230,7 +230,7 @@ export const usePOSData = (type: POSType) => {
     try {
       setIsSaving(true);
 
-      await addReceipt({
+      const savedReceipt = await addReceipt({
         type,
         items: validItems.map(r => ({
           id: r.id,
@@ -251,7 +251,7 @@ export const usePOSData = (type: POSType) => {
       // Refresh products to get updated stock/avg_cost from edge function
       await refreshProducts();
 
-      setLastSavedRows(validItems);
+      setLastSavedReceipt(savedReceipt);
       clearDraft(type);
 
       const freshRow = createEmptyRow();
@@ -308,7 +308,7 @@ export const usePOSData = (type: POSType) => {
     isSaving,
     showSuccess,
     setShowSuccess,
-    lastSavedRows,
+    lastSavedReceipt,
     grandTotal,
     discount,
     distinctItems,

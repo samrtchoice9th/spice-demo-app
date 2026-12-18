@@ -4,7 +4,7 @@ import { APP_NAME, RECEIPT_NAME_LINES, SHOP_ADDRESS, SHOP_TELEPHONE } from '@/co
 import { formatReceiptQuantity, lineAmount, lineDiscount, roundMoney } from '@/lib/pos-pricing';
 
 type ThermalReceipt = Pick<Receipt, 'date' | 'time' | 'items' | 'totalAmount'> &
-  Partial<Pick<Receipt, 'id' | 'type'>> & { invoiceNumber?: string };
+  Partial<Pick<Receipt, 'id' | 'type'>> & { invoiceNumber?: string; customerName?: string | null };
 
 // ---------- Helpers ----------
 
@@ -46,46 +46,33 @@ const THERMAL_CSS = `
     margin: 0;
     padding: 3mm 2mm;
     font-family: Arial, 'Liberation Sans', sans-serif;
-    font-size: 16px;
+    font-size: 14px;
     line-height: 1.3;
-    font-weight: 700;
+    font-weight: 400;
     -webkit-print-color-adjust: exact;
     print-color-adjust: exact;
   }
   .center { text-align: center; }
-  .bold   { font-weight: 700; }
-  .xl     { font-size: 21px; }
-  .total  { font-size: 23px; white-space: nowrap; }
-  .sm     { font-size: 14px; }
+  .xl     { font-size: 18px; }
+  .total  { font-size: 19px; white-space: nowrap; }
+  .sm     { font-size: 13px; }
+  .customer { overflow-wrap: anywhere; }
   .row    { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 6px; }
   .divider{ border-top: 2px solid #000000; margin: 2mm 0; }
   table   { width: 100%; border-collapse: collapse; }
-  th, td  { padding: 1.2mm 2px; font-size: 15px; vertical-align: top; }
-  th      { text-align: left; border-bottom: 2px solid #000000; }
+  th, td  { padding: 1.2mm 2px; font-size: 13px; vertical-align: top; }
+  th      { text-align: left; font-weight: 400; border-bottom: 2px solid #000000; }
   td      { border-bottom: 1px solid #000000; }
   .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
-  .item-name { max-width: 30mm; overflow-wrap: anywhere; }
+  .item-name { overflow-wrap: anywhere; }
   .total-box {
     border: 2px solid #000000;
     padding: 2mm;
     margin: 2mm 0;
   }
   @container (max-width: 245px) {
-    table, thead, tbody { display: block; }
-    tr {
-      display: grid;
-      grid-template-columns: 0.75fr 1fr 1fr;
-      break-inside: avoid;
-    }
-    .item-heading { display: none; }
-    .item-name {
-      grid-column: 1 / -1;
-      max-width: none;
-      padding-bottom: 0;
-      border-bottom: 0;
-    }
-    .num { font-size: clamp(12px, 6.5cqi, 15px); }
-    .total { font-size: clamp(14px, 8cqi, 23px); }
+    th, td { font-size: clamp(11px, 5.7cqi, 13px); padding-inline: 1px; }
+    .total { font-size: clamp(14px, 8cqi, 19px); }
     .total-box { padding-inline: 1mm; }
   }
 `;
@@ -102,8 +89,8 @@ export const buildThermalHtml = (receipt: ThermalReceipt): string => {
     <tr>
       <td class="item-name">${escapeHtml(it.itemName)}</td>
       <td class="num">${formatReceiptQuantity(Number(it.qty))}</td>
-      <td class="num">${Number(it.rate).toFixed(2)}</td>
-      <td class="num">${Number(it.total).toFixed(2)}</td>
+      <td class="num">${Number(it.rate).toFixed(1)}</td>
+      <td class="num">${Number(it.total).toFixed(1)}</td>
     </tr>
   `).join('');
 
@@ -119,13 +106,14 @@ export const buildThermalHtml = (receipt: ThermalReceipt): string => {
   <div class="center sm">${escapeHtml(SHOP_ADDRESS)}</div>
   <div class="center sm">${escapeHtml(SHOP_TELEPHONE)}</div>
   <div class="divider"></div>
-  <div>Invoice: <span class="bold">${invoiceNumber}</span></div>
+  <div>Invoice: ${invoiceNumber}</div>
+  ${receipt.customerName ? `<div class="customer">Customer: ${escapeHtml(receipt.customerName)}</div>` : ''}
   <div class="row"><span>Date: ${escapeHtml(date)}</span><span>Time: ${escapeHtml(time)}</span></div>
   <div class="divider"></div>
   <table>
     <thead>
       <tr>
-        <th class="item-heading">ITEM</th>
+        <th>ITEM</th>
         <th class="num">QTY</th>
         <th class="num">${receipt.type === 'sales' ? 'RATE' : 'PRICE'}</th>
         <th class="num">AMT</th>
@@ -338,6 +326,7 @@ export const printToRawBT = (
   let timeStr = '';
   let invoiceNumber = '';
   let receiptType: ThermalReceipt['type'] = type;
+  let customerName: ThermalReceipt['customerName'];
 
   const isRowsCall = Array.isArray(rowsOrReceipt);
 
@@ -375,13 +364,14 @@ export const printToRawBT = (
     }
     receiptItems = receipt.items;
     receiptType = receipt.type;
+    customerName = receipt.customerName;
     totalAmount = receipt.totalAmount;
     dateStr = receipt.date || '';
     timeStr = receipt.time || '';
     invoiceNumber = getInvoiceNumber(receipt);
   }
 
-  const escPos = generateESCPOSText(invoiceNumber, dateStr, timeStr, receiptItems, totalAmount, receiptType);
+  const escPos = generateESCPOSText(invoiceNumber, dateStr, timeStr, receiptItems, totalAmount, receiptType, customerName);
   const rawbtUrl = `intent://print?text=${encodeURIComponent(escPos)}#Intent;scheme=rawbt;package=ru.a402d.rawbtprinter;end`;
 
   try {
@@ -402,40 +392,38 @@ function generateESCPOSText(
   items: ReceiptItem[],
   total: number,
   type: ThermalReceipt['type'],
+  customerName: ThermalReceipt['customerName'],
 ): string {
   const ESC = '\x1B';
   const INIT = ESC + '@';
   const CENTER = ESC + 'a' + '\x01';
   const LEFT = ESC + 'a' + '\x00';
-  const BOLD_ON = ESC + 'E' + '\x01';
-  const BOLD_OFF = ESC + 'E' + '\x00';
-  const DBL_ON = ESC + '!' + '\x30';
-  const DBL_OFF = ESC + '!' + '\x00';
   const CUT = ESC + 'i';
   const formatLine = (name: string, qty: string, price: string, amount: string) =>
     `${name.padEnd(13)} ${qty.padStart(6)} ${price.padStart(7)} ${amount.padStart(7)}`;
   const { lines, discount } = getThermalPricing(items, type);
 
   let r = INIT;
-  r += CENTER + DBL_ON + BOLD_ON + RECEIPT_NAME_LINES.join('\n') + BOLD_OFF + DBL_OFF + '\n';
+  r += CENTER + RECEIPT_NAME_LINES.join('\n') + '\n';
   r += CENTER + SHOP_ADDRESS + '\n' + SHOP_TELEPHONE + '\n';
   r += '--------------------------------\n';
   r += LEFT;
   r += `Invoice: ${invoiceNumber}\n`;
+  if (customerName) r += `Customer: ${customerName.replace(/[\x00-\x1f\x7f]/g, ' ')}\n`;
   r += `${date}  ${time}\n`;
   r += '--------------------------------\n';
-  r += BOLD_ON + formatLine('ITEM', 'QTY', type === 'sales' ? 'RATE' : 'PRICE', 'AMT') + BOLD_OFF + '\n';
+  r += formatLine('ITEM', 'QTY', type === 'sales' ? 'RATE' : 'PRICE', 'AMT') + '\n';
   r += '--------------------------------\n';
   lines.forEach(it => {
     const name = it.itemName.length > 13 ? it.itemName.slice(0, 10) + '...' : it.itemName;
-    r += formatLine(name, formatReceiptQuantity(Number(it.qty)), it.rate.toFixed(2), it.total.toFixed(2)) + '\n';
+    r += formatLine(name, formatReceiptQuantity(Number(it.qty)), it.rate.toFixed(1), it.total.toFixed(1)) + '\n';
   });
   r += '================================\n';
   if (discount > 0) {
     r += `Subtotal: Rs. ${(total + discount).toFixed(2)}\n`;
     r += `Total Discount: -Rs. ${discount.toFixed(2)}\n`;
   }
-  r += CENTER + BOLD_ON + `TOTAL: Rs. ${total.toFixed(2)}` + BOLD_OFF + '\n';
+  r += CENTER + `TOTAL: Rs. ${total.toFixed(2)}\n`;
   r += '================================\n';
   r += `Items: ${items.length}\n\n`;
   r += 'Thank you for your business!\n';

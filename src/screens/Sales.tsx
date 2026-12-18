@@ -1,5 +1,5 @@
 import { ContactHistory } from '@/components/sales/ContactHistory';
-import React, { useRef, useState, useEffect } from 'react';
+import React, { useRef, useEffect } from 'react';
 import { usePOSData } from '@/hooks/usePOSData';
 import { SalesRowComponent } from '@/components/sales/SalesRow';
 import { TotalBar } from '@/components/sales/TotalBar';
@@ -8,25 +8,27 @@ import { CustomerSelect } from '@/components/sales/CustomerSelect';
 import { PaymentSection } from '@/components/sales/PaymentSection';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { Customer } from '@/services/customerService';
+import { useCustomers } from '@/contexts/CustomersContext';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 
 const Sales = () => {
   const {
     rows, errors, isSaving, showSuccess, setShowSuccess,
-    lastSavedRows, grandTotal, discount, distinctItems, inputRefs,
+    lastSavedReceipt, grandTotal, discount, distinctItems, inputRefs,
     updateRow, addRow, deleteRow, handleKeyDown, handleSave,
     paidAmount, setPaidAmount, dueDate, setDueDate,
-    setSelectedContactId, loadItems, resetItems,
+    selectedContactId, setSelectedContactId, loadItems, resetItems,
   } = usePOSData('sales');
 
   const isMobile = useIsMobile();
-  const [selectedCustomer, setSelectedCustomer] = useState<Customer | null>(null);
+  const { customers } = useCustomers();
+  const selectedCustomer = customers.find(customer => customer.id === selectedContactId) ?? null;
+  const savedCustomer = customers.find(customer => customer.id === lastSavedReceipt?.customer_id);
 
   const lastOrderReq = useRef(0);
 
   const handleCustomerSelect = (c: Customer | null) => {
-    setSelectedCustomer(c);
     setSelectedContactId(c?.id || null);
     const reqId = ++lastOrderReq.current;
     if (!c) {
@@ -126,11 +128,9 @@ const Sales = () => {
         onSave={handleSave} onAddRow={addRow} />
 
       <SaveSuccessModal open={showSuccess} onClose={() => setShowSuccess(false)}
-        savedRows={lastSavedRows} type="sales"
-        customerName={selectedCustomer?.name ?? null}
-        customerWhatsApp={selectedCustomer?.whatsapp_number ?? null}
-        paidAmount={paidAmount}
-        dueAmount={Math.max(0, grandTotal - paidAmount)}
+        receipt={lastSavedReceipt}
+        customerName={savedCustomer?.name ?? null}
+        customerWhatsApp={savedCustomer?.whatsapp_number ?? null}
       />
     </div>
   );
