@@ -98,7 +98,7 @@ export const buildThermalHtml = (receipt: ThermalReceipt): string => {
   const itemsHtml = lines.map(it => `
     <tr>
       <td class="item-name">${escapeHtml(it.itemName)}</td>
-      <td class="num">${formatReceiptQuantity(Number(it.qty))}</td>
+      <td class="num">${formatReceiptQuantity(Number(it.qty), it.unit)}</td>
       ${hideRate ? '' : `<td class="num">${Number(it.rate).toFixed(1)}</td>`}
       <td class="num">${Number(it.total).toFixed(1)}</td>
     </tr>
@@ -437,7 +437,7 @@ function generateESCPOSText(
   r += '--------------------------------\n';
   lines.forEach(it => {
     const name = it.itemName.length > nameWidth ? it.itemName.slice(0, nameWidth - 3) + '...' : it.itemName;
-    r += formatLine(name, formatReceiptQuantity(Number(it.qty)), it.rate.toFixed(1), it.total.toFixed(1)) + '\n';
+    r += formatLine(name, formatReceiptQuantity(Number(it.qty), it.unit), it.rate.toFixed(1), it.total.toFixed(1)) + '\n';
   });
   r += '--------------------------------\n';
   if (discount > 0) {

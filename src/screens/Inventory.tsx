@@ -25,6 +25,8 @@ const Inventory = () => {
   const [isLoading, setIsLoading] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
 
+  const units = useMemo(() => new Map(products.map(p => [p.name, p.unit ?? 'kg'])), [products]);
+  const editUnit = units.get(editingItem ?? '') ?? 'kg';
   const filteredInventory = useMemo(() => {
     if (!searchQuery.trim()) return inventory;
     const q = searchQuery.toLowerCase();
@@ -55,6 +57,10 @@ const Inventory = () => {
 
   const handleEditItem = async () => {
     if (!editingItem || !editName.trim()) return;
+    if (editUnit !== 'kg' && !Number.isInteger(Number(editStock))) {
+      toast.error('Enter a whole stock quantity.');
+      return;
+    }
 
     // Duplicate name check
     const isDuplicate = products.some(
@@ -174,7 +180,7 @@ const Inventory = () => {
           <div className="flex">
             <Package className="h-5 w-5 text-destructive flex-shrink-0" />
             <p className="ml-3 text-xs sm:text-sm text-destructive">
-              <strong>Low Stock Alert:</strong> {lowStockItems.length} items have stock levels of 5kg or below.
+              <strong>Low Stock Alert:</strong> {lowStockItems.length} items have stock levels of 5 units or below.
             </p>
           </div>
         </div>
@@ -220,7 +226,7 @@ const Inventory = () => {
                 <div className="grid grid-cols-2 gap-2 text-sm">
                   <div>
                     <span className="text-muted-foreground">Stock: </span>
-                    <span className="font-medium text-foreground">{item.currentStock.toFixed(2)} kg</span>
+                    <span className="font-medium text-foreground">{item.currentStock.toFixed(2)} {units.get(item.itemName) ?? 'kg'}</span>
                   </div>
                   <div>
                     <span className="text-muted-foreground">Avg Cost: </span>
@@ -228,11 +234,11 @@ const Inventory = () => {
                   </div>
                   <div>
                     <span className="text-muted-foreground">Purchased (Month): </span>
-                    <span className="font-medium text-foreground">{item.totalPurchased.toFixed(2)} kg</span>
+                    <span className="font-medium text-foreground">{item.totalPurchased.toFixed(2)} {units.get(item.itemName) ?? 'kg'}</span>
                   </div>
                   <div>
                     <span className="text-muted-foreground">Sold (Month): </span>
-                    <span className="font-medium text-foreground">{item.totalSold.toFixed(2)} kg</span>
+                    <span className="font-medium text-foreground">{item.totalSold.toFixed(2)} {units.get(item.itemName) ?? 'kg'}</span>
                   </div>
                   <div>
                     <span className="text-muted-foreground">Value: </span>
@@ -285,13 +291,13 @@ const Inventory = () => {
                       <div className="text-sm font-medium text-foreground">{item.itemName}</div>
                     </td>
                     <td className="px-3 sm:px-6 py-4 whitespace-nowrap">
-                      <div className="text-sm text-foreground">{item.currentStock.toFixed(2)} kg</div>
+                      <div className="text-sm text-foreground">{item.currentStock.toFixed(2)} {units.get(item.itemName) ?? 'kg'}</div>
                     </td>
                     <td className="px-3 sm:px-6 py-4 whitespace-nowrap">
-                      <div className="text-sm text-foreground">{item.totalPurchased.toFixed(2)} kg</div>
+                      <div className="text-sm text-foreground">{item.totalPurchased.toFixed(2)} {units.get(item.itemName) ?? 'kg'}</div>
                     </td>
                     <td className="px-3 sm:px-6 py-4 whitespace-nowrap">
-                      <div className="text-sm text-foreground">{item.totalSold.toFixed(2)} kg</div>
+                      <div className="text-sm text-foreground">{item.totalSold.toFixed(2)} {units.get(item.itemName) ?? 'kg'}</div>
                     </td>
                     <td className="px-3 sm:px-6 py-4 whitespace-nowrap">
                       <div className="text-sm text-foreground">Rs.{item.averagePurchasePrice.toFixed(2)}</div>
@@ -340,7 +346,7 @@ const Inventory = () => {
               />
             </div>
             <div>
-              <label htmlFor="editStock" className="block text-sm font-medium text-muted-foreground mb-2">Current Stock (Kg)</label>
+              <label htmlFor="editStock" className="block text-sm font-medium text-muted-foreground mb-2">Current Stock ({editUnit})</label>
               <Input
                 id="editStock"
                 type="number"
@@ -348,7 +354,7 @@ const Inventory = () => {
                 onChange={(e) => setEditStock(e.target.value)}
                 onKeyDown={handleEditKeyDown}
                 placeholder="0.00"
-                step="0.01"
+                step={editUnit === 'kg' ? 0.01 : 1}
                 className="h-12"
               />
             </div>

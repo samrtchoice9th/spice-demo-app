@@ -4,6 +4,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { productSchema, productUpdateSchema, stockUpdateSchema } from '@/lib/validations';
 
 export interface Product {
+  unit?: import('@/lib/product-units').ProductUnit;
   id: string;
   name: string;
   current_stock: number;
@@ -48,6 +49,7 @@ export const productService = {
       .from('products')
       .insert({
         name: validatedData.name,
+        ...(validatedData.unit && validatedData.unit !== 'kg' ? { unit: validatedData.unit } : {}),
         current_stock: validatedData.current_stock,
         price: validatedData.price,
         user_id: user.id,

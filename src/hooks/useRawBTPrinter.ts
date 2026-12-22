@@ -139,7 +139,7 @@ export const useRawBTPrinter = () => {
       const itemName = item.itemName.length > 16 ? 
         item.itemName.substring(0, 13) + '...' : 
         item.itemName.padEnd(16);
-      const qty = formatReceiptQuantity(Number(item.qty)).padStart(6);
+      const qty = formatReceiptQuantity(Number(item.qty), item.unit).padStart(6);
       const amount = `${item.total.toFixed(2)}`.padStart(7);
       content += `${itemName} ${qty} ${amount}`;
       content += commands.feed;

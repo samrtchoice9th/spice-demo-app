@@ -21,6 +21,7 @@ export const EditReceiptItemRow: React.FC<EditReceiptItemRowProps> = ({
   onRemove
 }) => {
   const { products } = useProducts();
+  const unit = products.find(product => product.name === item.itemName)?.unit ?? item.unit ?? 'kg';
 
   const handleItemSelect = (itemName: string) => {
     const selectedProduct = products.find(p => p.name === itemName);
@@ -43,7 +44,7 @@ export const EditReceiptItemRow: React.FC<EditReceiptItemRowProps> = ({
         />
       </div>
       <div className="col-span-2">
-        <Label htmlFor={`qty-${index}`} className="text-xs">Quantity</Label>
+        <Label htmlFor={`qty-${index}`} className="text-xs">Quantity ({unit})</Label>
         <Input
           id={`qty-${index}`}
           type="number"
@@ -51,7 +52,7 @@ export const EditReceiptItemRow: React.FC<EditReceiptItemRowProps> = ({
           onChange={(e) => onUpdate(index, 'qty', Number(e.target.value))}
           placeholder="0"
           min="0"
-          step="0.01"
+          step={unit === 'kg' ? 0.01 : 1}
           className="text-sm"
         />
       </div>

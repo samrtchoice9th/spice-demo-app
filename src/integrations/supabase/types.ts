@@ -242,6 +242,7 @@ export type Database = {
       }
       products: {
         Row: {
+          unit: string
           avg_cost: number
           created_at: string
           current_stock: number
@@ -254,6 +255,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          unit?: string
           avg_cost?: number
           created_at?: string
           current_stock?: number
@@ -265,6 +267,7 @@ export type Database = {
           user_id?: string | null
         }
         Update: {
+          unit?: string
           avg_cost?: number
           created_at?: string
           current_stock?: number
@@ -287,6 +290,7 @@ export type Database = {
       }
       receipt_items: {
         Row: {
+          unit: string
           created_at: string
           id: string
           item_name: string
@@ -298,6 +302,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          unit?: string
           created_at?: string
           id?: string
           item_name: string
@@ -308,6 +313,7 @@ export type Database = {
           total: number
         }
         Update: {
+          unit?: string
           created_at?: string
           id?: string
           item_name?: string

@@ -1,7 +1,7 @@
 import { act, fireEvent, render, renderHook, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { KeyboardEvent } from 'react';
-import { lineAmount, parsePOSQuantity, parseSalesQuantity } from '@/lib/pos-pricing';
+import { formatReceiptQuantity, lineAmount, parsePOSQuantity, parseSalesQuantity } from '@/lib/pos-pricing';
 import { usePOSData } from '@/hooks/usePOSData';
 import { SalesRowComponent } from '@/components/sales/SalesRow';
 import { PaymentSection } from '@/components/sales/PaymentSection';
@@ -19,6 +19,16 @@ beforeEach(() => {
   addReceipt.mockReset();
 });
 describe('POS prices', () => {
+  it('keeps counted products in whole units even for large sales', () => {
+    for (const unit of ['Bottle', 'Pieces', 'Can', 'Tin'] as const) {
+      expect(parseSalesQuantity('500', unit)).toBe(500);
+      expect(parsePOSQuantity('500g', unit)).toBe(0);
+      expect(parseSalesQuantity('0.5', unit)).toBe(0);
+    }
+    expect(formatReceiptQuantity(3, 'Bottle')).toBe('3btl');
+    expect(formatReceiptQuantity(500, 'Pieces')).toBe('500pcs');
+  });
+
   it('accepts whole gram shorthand on Sales and keeps explicit units and decimal kilos', () => {
     expect(parseSalesQuantity('500')).toBe(0.5);
     expect(parseSalesQuantity('500g')).toBe(0.5);

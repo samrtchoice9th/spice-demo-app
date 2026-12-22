@@ -1,6 +1,7 @@
 import React, { useCallback, useState } from 'react';
 import type { POSRow, POSInputField } from '@/hooks/usePOSData';
 import { formatReceiptQuantity, lineAmount, parsePOSQuantity, parseSalesQuantity } from '@/lib/pos-pricing';
+import { useProducts } from '@/contexts/ProductsContext';
 import { ItemSearch } from './ItemSearch';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
@@ -21,6 +22,8 @@ interface SalesRowProps {
 export const SalesRowComponent = React.memo(function SalesRowComponent({
   row, rowErrors, onUpdate, onDelete, onKeyDown, inputRefs, showSalePrice = false,
 }: SalesRowProps) {
+  const { products } = useProducts();
+  const unit = products.find(product => product.name === row.name.trim())?.unit ?? 'kg';
   const isMobile = useIsMobile();
   // Preserve intermediate input such as "100." until blur, without dividing unit costs.
   const [draft, setDraft] = useState<{ field: string; text: string } | null>(null);
@@ -30,7 +33,7 @@ export const SalesRowComponent = React.memo(function SalesRowComponent({
   const change = (field: 'qty' | 'price' | 'salePrice' | 'total', text: string) => {
     setDraft({ field, text });
     const number = Number(text) || 0;
-    const value = field === 'qty' ? (showSalePrice ? parsePOSQuantity(text) : parseSalesQuantity(text)) : number;
+    const value = field === 'qty' ? (showSalePrice ? parsePOSQuantity(text, unit) : parseSalesQuantity(text, unit)) : number;
     onUpdate(row.id, field, field === 'total' && text === '' ? gross : value);
   };
   const handleItemSelect = useCallback((name: string, price: number) => {
@@ -54,8 +57,8 @@ export const SalesRowComponent = React.memo(function SalesRowComponent({
   const qty = <>
     <Input ref={el => { inputRefs.current[`${row.id}-qty`] = el; }}
       aria-label="Quantity" type="text"
-      placeholder={showSalePrice ? undefined : '500g or 1kg'}
-      value={display('qty', !showSalePrice && row.qty ? formatReceiptQuantity(row.qty) : row.qty)}
+      placeholder={unit !== 'kg' ? unit : showSalePrice ? undefined : '500g or 1kg'}
+      value={display('qty', (!showSalePrice || unit !== 'kg') && row.qty ? formatReceiptQuantity(row.qty, unit) : row.qty)}
       onChange={e => change('qty', e.target.value)} onBlur={() => setDraft(null)}
       onKeyDown={e => onKeyDown(e, row.id, 'qty')}
       className={cn('h-8 text-center min-w-0 text-sm', qtyError && 'border-destructive')} />
@@ -83,7 +86,7 @@ export const SalesRowComponent = React.memo(function SalesRowComponent({
   if (isMobile) return <div className="p-3 border rounded-lg mb-2 bg-card focus-within:ring-2 focus-within:ring-ring/30">
     <div className="flex items-start gap-2 mb-3"><div className="flex-1 min-w-0">{item}</div>{remove}</div>
     <div className="grid grid-cols-2 gap-3">
-      <div className="col-span-2"><label className="text-xs text-muted-foreground mb-1 block">{showSalePrice ? 'Qty (kg)' : 'Qty (g or kg)'}</label>{qty}</div>
+      <div className="col-span-2"><label className="text-xs text-muted-foreground mb-1 block">{unit !== 'kg' ? `Qty (${unit})` : showSalePrice ? 'Qty (kg)' : 'Qty (g or kg)'}</label>{qty}</div>
       <div><label className="text-xs text-muted-foreground mb-1 block">{showSalePrice ? 'Cost Price' : 'Rate for qty'}</label>{showSalePrice ? price : rate}</div>
       <div><label className="text-xs text-muted-foreground mb-1 block">{showSalePrice ? 'Sale Price' : 'Amount'}</label>{showSalePrice ? salePrice : price}</div>
       <div className="col-span-2 flex justify-between items-center"><label className="text-xs text-muted-foreground">Total</label>{total}</div>

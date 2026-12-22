@@ -20,11 +20,11 @@ export const TableHeader: React.FC<TableHeaderProps> = ({ type = 'sales' }) => {
           </th>
         )}
         <th className="px-6 py-4 text-left text-sm font-semibold text-foreground border-r border-border">
-          Qty (Kg)
+          Qty
         </th>
         {isAdjustment && (
           <th className="px-6 py-4 text-left text-sm font-semibold text-foreground border-r border-border">
-            Cost (per Kg)
+            Cost (per unit)
           </th>
         )}
         {isAdjustment && (

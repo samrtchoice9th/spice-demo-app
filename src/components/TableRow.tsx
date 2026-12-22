@@ -1,4 +1,5 @@
 
+import { useProducts } from '@/contexts/ProductsContext';
 import React from 'react';
 import { ItemSearchDropdown } from './ItemSearchDropdown';
 import { TableRow as TableRowType } from '@/types/table';
@@ -21,6 +22,8 @@ export const TableRowComponent: React.FC<TableRowProps> = ({
   inputRefs,
   type = 'sales'
 }) => {
+  const { products } = useProducts();
+  const unit = products.find(product => product.name === row.itemName)?.unit ?? 'kg';
   const isAdjustment = type === 'adjustment';
 
   return (
@@ -77,8 +80,9 @@ export const TableRowComponent: React.FC<TableRowProps> = ({
             onKeyDown={(e) => onKeyDown(e, index, 'qty')}
             className="w-full px-3 py-2 border border-input rounded-md focus:outline-none focus:ring-2 focus:ring-ring bg-background text-foreground"
             placeholder={isAdjustment ? "10" : "0"}
-            step="0.01"
+            step={unit === 'kg' ? 0.01 : 1}
           />
+          <span className="text-xs text-muted-foreground">{unit}</span>
         </td>
         {isAdjustment && (
           <td className="px-6 py-4 border-r border-border">
@@ -90,7 +94,7 @@ export const TableRowComponent: React.FC<TableRowProps> = ({
                 onUpdateRow(row.id, 'price', value === '' ? 0 : parseFloat(value) || 0);
               }}
               className="w-full px-3 py-2 border border-input rounded-md focus:outline-none focus:ring-2 focus:ring-ring bg-background text-foreground"
-              placeholder="Cost per Kg"
+              placeholder="Cost per unit"
               step="0.01"
             />
           </td>
@@ -181,7 +185,7 @@ export const TableRowComponent: React.FC<TableRowProps> = ({
                 </div>
                 <div className="grid grid-cols-2 gap-3">
                   <div className="space-y-2">
-                    <label className="block text-sm font-medium text-muted-foreground">Qty (Kg)</label>
+                    <label className="block text-sm font-medium text-muted-foreground">Qty ({unit})</label>
                     <input
                       ref={(ref) => {
                         if (inputRefs.current) {
@@ -202,7 +206,7 @@ export const TableRowComponent: React.FC<TableRowProps> = ({
                     />
                   </div>
                   <div className="space-y-2">
-                    <label className="block text-sm font-medium text-muted-foreground">Cost/Kg</label>
+                    <label className="block text-sm font-medium text-muted-foreground">Cost/{unit}</label>
                     <input
                       type="number"
                       value={row.price === 0 ? '' : row.price}
@@ -239,7 +243,7 @@ export const TableRowComponent: React.FC<TableRowProps> = ({
               <>
                 <div className="grid grid-cols-2 gap-4">
                   <div className="space-y-2">
-                    <label className="block text-sm font-medium text-muted-foreground">Qty (Kg)</label>
+                    <label className="block text-sm font-medium text-muted-foreground">Qty ({unit})</label>
                     <input
                       ref={(ref) => {
                         if (inputRefs.current) {

@@ -82,7 +82,7 @@ export const usePOSData = (type: POSType) => {
 
   const inputRefs = useRef<{ [key: string]: HTMLInputElement | null }>({});
   const { addReceipt } = useReceipts();
-  const { refreshProducts } = useProducts();
+  const { products, refreshProducts } = useProducts();
   const { toast } = useToast();
 
   useEffect(() => {
@@ -201,6 +201,8 @@ export const usePOSData = (type: POSType) => {
     for (const row of validRows) {
       const rowErrors: { [field: string]: string } = {};
       if (!row.name.trim()) rowErrors['name'] = 'Item required';
+      const unit = products.find(product => product.name === row.name.trim())?.unit ?? 'kg';
+      if (unit !== 'kg' && !Number.isInteger(row.qty)) rowErrors['qty'] = 'Whole units only';
       if (row.qty <= 0) rowErrors['qty'] = 'Qty > 0';
       if (row.price <= 0) rowErrors['price'] = 'Price > 0';
       if (Object.keys(rowErrors).length > 0) {
@@ -210,7 +212,7 @@ export const usePOSData = (type: POSType) => {
 
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
-  }, [rows, toast]);
+  }, [rows, toast, products]);
 
   const handleSave = useCallback(async () => {
     if (!validate()) return;

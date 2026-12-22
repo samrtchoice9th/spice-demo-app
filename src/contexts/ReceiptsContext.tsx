@@ -4,6 +4,7 @@ import { useAuth } from './AuthContext';
 import { receiptService } from '@/services/receiptService';
 
 export interface ReceiptItem {
+  unit?: import('@/lib/product-units').ProductUnit;
   id: string;
   itemName: string;
   qty: number;

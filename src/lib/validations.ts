@@ -1,7 +1,9 @@
+import { productUnits } from './product-units';
 import { z } from 'zod';
 
 // Product validation schemas
 export const productSchema = z.object({
+  unit: z.enum(productUnits).optional(),
   name: z.string()
     .trim()
     .min(1, { message: "Product name is required" })

@@ -2,6 +2,7 @@
 import React, { useState } from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
+import { productUnits, type ProductUnit } from '@/lib/product-units';
 import { Plus } from 'lucide-react';
 import { useProducts } from '@/contexts/ProductsContext';
 import { productSchema } from '@/lib/validations';
@@ -14,6 +15,7 @@ interface AddItemDialogProps {
 
 export const AddItemDialog: React.FC<AddItemDialogProps> = ({ isOpen, onClose }) => {
   const [newItemName, setNewItemName] = useState('');
+  const [unit, setUnit] = useState<ProductUnit>('kg');
   const [price, setPrice] = useState('');
   const [initialStock, setInitialStock] = useState('');
   const [isLoading, setIsLoading] = useState(false);
@@ -40,7 +42,12 @@ export const AddItemDialog: React.FC<AddItemDialogProps> = ({ isOpen, onClose })
         return;
       }
       
+      if (unit !== 'kg' && !Number.isInteger(Number(initialStock))) {
+        toast.error('Enter a whole number for initial stock.');
+        return;
+      }
       const productData = {
+        unit,
         name: itemName,
         current_stock: parseFloat(initialStock) || 0,
         price: parseFloat(price) || 0,
@@ -48,8 +55,9 @@ export const AddItemDialog: React.FC<AddItemDialogProps> = ({ isOpen, onClose })
       };
       
       const validatedData = productSchema.parse(productData);
-      await addProduct(validatedData);
+      await addProduct({ ...validatedData, unit });
 
+      setUnit('kg');
       setNewItemName('');
       setPrice('');
       setInitialStock('');
@@ -76,7 +84,7 @@ export const AddItemDialog: React.FC<AddItemDialogProps> = ({ isOpen, onClose })
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent className="sm:max-w-md">
+      <DialogContent className="sm:max-w-md max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>Add New Item</DialogTitle>
         </DialogHeader>
@@ -98,8 +106,16 @@ export const AddItemDialog: React.FC<AddItemDialogProps> = ({ isOpen, onClose })
             />
           </div>
           <div>
+            <label htmlFor="itemUnit" className="block text-sm font-medium text-muted-foreground mb-2">Quantity unit</label>
+            <select id="itemUnit" value={unit} disabled={isLoading}
+              onChange={event => setUnit(event.target.value as ProductUnit)}
+              className="w-full rounded-md border border-input bg-background px-3 py-3 text-foreground">
+              {productUnits.map(option => <option key={option}>{option}</option>)}
+            </select>
+          </div>
+          <div>
             <label htmlFor="price" className="block text-sm font-medium text-muted-foreground mb-2">
-              Price per Kg (Rs.)
+              Price per {unit} (Rs.)
             </label>
             <input
               id="price"
@@ -115,17 +131,17 @@ export const AddItemDialog: React.FC<AddItemDialogProps> = ({ isOpen, onClose })
           </div>
           <div>
             <label htmlFor="initialStock" className="block text-sm font-medium text-muted-foreground mb-2">
-              Initial Stock (Kg)
+              Initial Stock ({unit})
             </label>
             <input
-              id="initialStock"
+              id="initialStock" min="0"
               type="number"
               value={initialStock}
               onChange={(e) => setInitialStock(e.target.value)}
               onKeyDown={handleKeyDown}
               className="w-full px-3 py-3 border border-input rounded-md focus:outline-none focus:ring-2 focus:ring-ring bg-background text-foreground"
               placeholder="0.00"
-              step="0.01"
+              step={unit === 'kg' ? 0.01 : 1}
               disabled={isLoading}
             />
           </div>

@@ -169,7 +169,7 @@ const Settings = () => {
             /* Mobile Card View */
             <div className="divide-y divide-border">
               {filteredProducts.map((product) => {
-                const displayPrice = product.avg_cost || 0;
+                const displayPrice = product.price || 0;
                 const displayStock = product.current_stock || 0;
                 return (
                   <div key={product.id} className="p-4 space-y-2">
@@ -185,8 +185,8 @@ const Settings = () => {
                       </div>
                     </div>
                     <div className="flex gap-4 text-sm text-muted-foreground">
-                      <span>Price: <strong className="text-foreground">Rs.{displayPrice.toFixed(2)}</strong></span>
-                      <span>Stock: <strong className="text-foreground">{displayStock.toFixed(2)} kg</strong></span>
+                      <span>Price: <strong className="text-foreground">Rs.{displayPrice.toFixed(2)}/{product.unit ?? 'kg'}</strong></span>
+                      <span>Stock: <strong className="text-foreground">{displayStock.toFixed(2)} {product.unit ?? 'kg'}</strong></span>
                     </div>
                   </div>
                 );
@@ -199,14 +199,14 @@ const Settings = () => {
                 <thead>
                   <tr className="bg-muted/50 border-b border-border">
                     <th className="px-3 sm:px-6 py-3 text-left text-xs font-medium text-muted-foreground uppercase tracking-wider">Item Name</th>
-                    <th className="px-3 sm:px-6 py-3 text-left text-xs font-medium text-muted-foreground uppercase tracking-wider">Price (Rs/Kg)</th>
-                    <th className="px-3 sm:px-6 py-3 text-left text-xs font-medium text-muted-foreground uppercase tracking-wider">Stock (Kg)</th>
+                    <th className="px-3 sm:px-6 py-3 text-left text-xs font-medium text-muted-foreground uppercase tracking-wider">Price (Rs/unit)</th>
+                    <th className="px-3 sm:px-6 py-3 text-left text-xs font-medium text-muted-foreground uppercase tracking-wider">Stock</th>
                     <th className="px-3 sm:px-6 py-3 text-left text-xs font-medium text-muted-foreground uppercase tracking-wider">Actions</th>
                   </tr>
                 </thead>
                 <tbody className="bg-card divide-y divide-border">
                   {filteredProducts.map((product) => {
-                    const displayPrice = product.avg_cost || 0;
+                    const displayPrice = product.price || 0;
                     const displayStock = product.current_stock || 0;
                     return (
                       <tr key={product.id} className="hover:bg-muted/30">
@@ -214,10 +214,10 @@ const Settings = () => {
                           <div className="text-sm font-medium text-foreground">{product.name}</div>
                         </td>
                         <td className="px-3 sm:px-6 py-4 whitespace-nowrap">
-                          <div className="text-sm text-foreground">Rs.{displayPrice.toFixed(2)}</div>
+                          <div className="text-sm text-foreground">Rs.{displayPrice.toFixed(2)}/{product.unit ?? 'kg'}</div>
                         </td>
                         <td className="px-3 sm:px-6 py-4 whitespace-nowrap">
-                          <div className="text-sm text-foreground">{displayStock.toFixed(2)}</div>
+                          <div className="text-sm text-foreground">{displayStock.toFixed(2)} {product.unit ?? 'kg'}</div>
                         </td>
                         <td className="px-3 sm:px-6 py-4 whitespace-nowrap">
                           <div className="flex space-x-2">

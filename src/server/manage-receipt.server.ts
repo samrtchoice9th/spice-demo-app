@@ -354,6 +354,7 @@ async function handleCreate(
     due_date: receipt.due_date,
     items: items.map((item, index) => ({
       id: insertedItems[index].id,
+      unit: insertedItems[index].unit ?? "kg",
       itemName: item.itemName,
       qty: item.qty,
       price: item.price,

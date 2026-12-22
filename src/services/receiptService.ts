@@ -191,6 +191,7 @@ export const receiptService = {
       items: receipt.receipt_items.map((item: any) => ({
         id: item.id,
         itemName: item.item_name,
+        unit: item.unit ?? 'kg',
         qty: Number(item.qty),
         price: Number(item.price),
         total: Number(item.total),

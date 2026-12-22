@@ -1,3 +1,4 @@
+import { formatReceiptQuantity } from '@/lib/pos-pricing';
 import React from 'react';
 import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter,
@@ -37,7 +38,7 @@ export const SaveSuccessModal: React.FC<SaveSuccessModalProps> = ({
     SHOP_TELEPHONE,
   ].join('\n');
   const receiptText = `${receiptHeader}\nDate: ${date} ${time}\n${label}\n---------------\n${
-    items.map(item => `${item.itemName} x${item.qty} = Rs.${item.total.toFixed(2)}`).join('\n')
+    items.map(item => `${item.itemName} x${formatReceiptQuantity(item.qty, item.unit)} = Rs.${item.total.toFixed(2)}`).join('\n')
   }\n---------------\nTotal: Rs.${totalAmount.toFixed(2)}${
     paidAmount > 0 ? `\nPaid: Rs.${paidAmount.toFixed(2)}` : ''
   }${dueAmount > 0 ? `\nDue: Rs.${dueAmount.toFixed(2)}` : ''}`;
