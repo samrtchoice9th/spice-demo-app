@@ -23,6 +23,10 @@ export const getInvoiceNumber = (receipt: { id?: string; invoiceNumber?: string 
   return 'INVM-000000';
 };
 
+function isCustomerSale(type: ThermalReceipt['type'], customerName: ThermalReceipt['customerName']) {
+  return type === 'sales' && Boolean(customerName?.trim());
+}
+
 const getThermalPricing = (items: ReceiptItem[], type: ThermalReceipt['type']) => {
   const isSale = type === 'sales';
   const lines = items.map(item => ({
@@ -64,11 +68,11 @@ const THERMAL_CSS = `
   .total { white-space: nowrap; margin-bottom: 2mm; }
   .customer { overflow-wrap: anywhere; }
   .row    { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 6px; }
-  .divider{ border-top: 2px solid #000000; margin: 2mm 0; }
+  .divider{ border-top: 1px solid #000000; margin: 2mm 0; }
   table   { font-size: inherit; width: 100%; border-collapse: collapse; }
   th, td  { padding: 1.2mm 2px; vertical-align: top; }
-  th      { text-align: left; font-weight: 400; border-bottom: 2px solid #000000; }
-  td      { border-bottom: 1px solid #000000; }
+  th      { text-align: left; font-weight: 400; border-bottom: 1px solid #000000; }
+  tbody tr:not(:last-child) td { border-bottom: 0.5px solid #000000; }
   .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
   .item-name { overflow-wrap: anywhere; }
   @container (max-width: 245px) {
@@ -82,12 +86,13 @@ export const buildThermalHtml = (receipt: ThermalReceipt): string => {
   const items: ReceiptItem[] = receipt.items || [];
   const totalAmount = Number(receipt.totalAmount || 0);
   const { lines, discount } = getThermalPricing(items, receipt.type);
+  const hideRate = isCustomerSale(receipt.type, receipt.customerName);
 
   const itemsHtml = lines.map(it => `
     <tr>
       <td class="item-name">${escapeHtml(it.itemName)}</td>
       <td class="num">${formatReceiptQuantity(Number(it.qty))}</td>
-      <td class="num">${Number(it.rate).toFixed(1)}</td>
+      ${hideRate ? '' : `<td class="num">${Number(it.rate).toFixed(1)}</td>`}
       <td class="num">${Number(it.total).toFixed(1)}</td>
     </tr>
   `).join('');
@@ -115,7 +120,7 @@ export const buildThermalHtml = (receipt: ThermalReceipt): string => {
       <tr>
         <th>ITEM</th>
         <th class="num">QTY</th>
-        <th class="num">${receipt.type === 'sales' ? 'RATE' : 'PRICE'}</th>
+        ${hideRate ? '' : `<th class="num">${receipt.type === 'sales' ? 'RATE' : 'PRICE'}</th>`}
         <th class="num">AMT</th>
       </tr>
     </thead>
@@ -399,8 +404,13 @@ function generateESCPOSText(
   const FONT_SMALL = ESC + 'M' + '\x01';
   const FONT_NORMAL = ESC + 'M' + '\x00';
   const CUT = ESC + 'i';
-  const formatLine = (name: string, qty: string, price: string, amount: string) =>
-    `${name.padEnd(13)} ${qty.padStart(6)} ${price.padStart(7)} ${amount.padStart(7)}`;
+  const hideRate = isCustomerSale(type, customerName);
+  const nameWidth = hideRate ? 17 : 13;
+  const formatLine = (name: string, qty: string, price: string, amount: string) => {
+    const prefix = `${name.padEnd(nameWidth)} ${qty.padStart(6)}`;
+    const rate = hideRate ? '' : ` ${price.padStart(7)}`;
+    return `${prefix}${rate} ${amount.padStart(7)}`;
+  };
   const { lines, discount } = getThermalPricing(items, type);
 
   let r = INIT;
@@ -415,10 +425,10 @@ function generateESCPOSText(
   r += formatLine('ITEM', 'QTY', type === 'sales' ? 'RATE' : 'PRICE', 'AMT') + '\n';
   r += '--------------------------------\n';
   lines.forEach(it => {
-    const name = it.itemName.length > 13 ? it.itemName.slice(0, 10) + '...' : it.itemName;
+    const name = it.itemName.length > nameWidth ? it.itemName.slice(0, nameWidth - 3) + '...' : it.itemName;
     r += formatLine(name, formatReceiptQuantity(Number(it.qty)), it.rate.toFixed(1), it.total.toFixed(1)) + '\n';
   });
-  r += '================================\n';
+  r += '--------------------------------\n';
   if (discount > 0) {
     r += `Subtotal: Rs. ${(total + discount).toFixed(2)}\n`;
     r += `Total Discount: -Rs. ${discount.toFixed(2)}\n`;

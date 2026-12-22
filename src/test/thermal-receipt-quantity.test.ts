@@ -44,7 +44,7 @@ const discountedSale = {
   totalAmount: 2680,
 };
 
-it('shows sales rates for the selected quantity and reconciles all discounts in the print summary', () => {
+it('omits rates for customer sales and reconciles all discounts in the print summary', () => {
   const doc = new DOMParser().parseFromString(buildThermalHtml(discountedSale), 'text/html');
   const cells = [...doc.querySelectorAll('tbody tr:first-child td')].map(cell => cell.textContent);
   expect(doc.querySelector('.customer')?.textContent).toBe('Customer: Mafaz & Sons');
@@ -52,20 +52,21 @@ it('shows sales rates for the selected quantity and reconciles all discounts in 
   expect(doc.body.textContent).not.toContain(receipt.time);
   expect([...doc.querySelectorAll('.receipt-footer > div')].slice(-2).map(line => line.textContent))
     .toEqual(['Software by Ihsan Ai solution', '0775925383']);
-  expect(cells).toEqual(['Chilli Pieces', '500g', '1200.0', '1100.0']);
+  expect([...doc.querySelectorAll('th')].map(cell => cell.textContent)).toEqual(['ITEM', 'QTY', 'AMT']);
+  expect(cells).toEqual(['Chilli Pieces', '500g', '1100.0']);
   expect(doc.querySelectorAll('tbody tr')).toHaveLength(discountedSale.items.length);
   expect(doc.querySelector('tbody')?.textContent).not.toContain('Discount');
   expect(doc.body.textContent).toMatch(/SubtotalRs\. 2800\.00\s+Total Discount-Rs\. 120\.00\s+TOTAL: Rs\. 2680\.00/);
 });
 
-it('prints sales rate and discount details through RawBT', () => {
+it('prints customer sales without rates through RawBT', () => {
   const location = { href: '' };
   vi.stubGlobal('window', { location });
   vi.stubGlobal('navigator', { userAgent: 'Android' });
 
   expect(printToRawBT(discountedSale)).toBe(true);
   const payload = decodeURIComponent(location.href.split('#')[0]?.split('text=')[1] ?? '');
-  expect(payload).toMatch(/Chilli Pieces\s+500g\s+1200\.0(?!\d)\s+1100\.0(?!\d)\nTurmeric/);
+  expect(payload).toMatch(/Chilli Pieces\s+500g\s+1100\.0(?!\d)\nTurmeric/);
   expect(payload).toContain('Customer: Mafaz & Sons\n');
   expect(payload).toContain('Date: 2026-12-14\n');
   expect(payload).not.toContain(receipt.time);
