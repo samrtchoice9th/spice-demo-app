@@ -56,9 +56,10 @@ const Auth = () => {
       }
 
       if (result.error) {
+        const rateLimited = result.error.status === 429;
         toast({
-          title: "Authentication Error",
-          description: result.error.message,
+          title: rateLimited ? 'Too many sign-in requests' : 'Authentication Error',
+          description: rateLimited ? 'Wait a moment before trying again.' : result.error.message,
           variant: "destructive"
         });
       } else {
