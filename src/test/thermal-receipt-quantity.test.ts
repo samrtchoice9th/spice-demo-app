@@ -42,6 +42,7 @@ const discountedSale = {
     { id: 'curry', itemName: 'Curry', qty: 0.5, price: 1200, total: 600 },
   ],
   totalAmount: 2680,
+  due_amount: 680,
 };
 
 it('omits rates for customer sales and reconciles all discounts in the print summary', () => {
@@ -53,6 +54,7 @@ it('omits rates for customer sales and reconciles all discounts in the print sum
   expect([...doc.querySelectorAll('.receipt-footer > div')].slice(-2).map(line => line.textContent))
     .toEqual(['Software by Ihsan Ai solution', '0775925383']);
   expect([...doc.querySelectorAll('th')].map(cell => cell.textContent)).toEqual(['ITEM', 'QTY', 'AMT']);
+  expect(doc.body.textContent).toContain('Due Amount: Rs. 680.00');
   expect(cells).toEqual(['Chilli Pieces', '500g', '1100.0']);
   expect(doc.querySelectorAll('tbody tr')).toHaveLength(discountedSale.items.length);
   expect(doc.querySelector('tbody')?.textContent).not.toContain('Discount');
@@ -73,7 +75,7 @@ it('prints customer sales without rates through RawBT', () => {
   expect(payload).toContain('Software by Ihsan Ai solution\n0775925383');
   expect(payload.match(/Discount/g)).toHaveLength(1);
   expect(payload).toContain('Subtotal: Rs. 2800.00\nTotal Discount: -Rs. 120.00\n');
-  expect(payload).toContain('TOTAL: Rs. 2680.00');
+  expect(payload).toContain('TOTAL: Rs. 2680.00\nDue Amount: Rs. 680.00');
 });
 
 it('keeps purchase prices per unit and only shows discounts when a sale has one', () => {
@@ -86,4 +88,6 @@ it('keeps purchase prices per unit and only shows discounts when a sale has one'
   expect(sale).toContain('>RATE</th>');
   expect(sale).toContain('>450.0</td>');
   expect(sale).not.toContain('Total Discount');
+  expect(sale).not.toContain('Due Amount');
+  expect(buildThermalHtml({ ...discountedSale, due_amount: 0 })).toContain('Due Amount: Rs. 0.00');
 });

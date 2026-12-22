@@ -4,7 +4,7 @@ import { APP_NAME, RECEIPT_NAME_LINES, SHOP_ADDRESS, SHOP_TELEPHONE } from '@/co
 import { formatReceiptQuantity, lineAmount, lineDiscount, roundMoney } from '@/lib/pos-pricing';
 
 type ThermalReceipt = Pick<Receipt, 'date' | 'time' | 'items' | 'totalAmount'> &
-  Partial<Pick<Receipt, 'id' | 'type'>> & { invoiceNumber?: string; customerName?: string | null };
+  Partial<Pick<Receipt, 'id' | 'type' | 'due_amount' | 'paid_amount' | 'customer_id'>> & { invoiceNumber?: string; customerName?: string | null };
 
 const RECEIPT_FOOTER_LINES = [
   'Thank you for your business!',
@@ -25,6 +25,12 @@ export const getInvoiceNumber = (receipt: { id?: string; invoiceNumber?: string 
 
 function isCustomerSale(type: ThermalReceipt['type'], customerName: ThermalReceipt['customerName']) {
   return type === 'sales' && Boolean(customerName?.trim());
+}
+
+function billDueLine(receipt: ThermalReceipt) {
+  if (receipt.type !== 'sales' || !(receipt.customer_id || receipt.customerName?.trim())) return '';
+  const due = receipt.due_amount ?? (receipt.totalAmount - (receipt.paid_amount ?? 0));
+  return `Due Amount: Rs. ${Math.max(0, due).toFixed(2)}`;
 }
 
 const getThermalPricing = (items: ReceiptItem[], type: ThermalReceipt['type']) => {
@@ -88,6 +94,7 @@ export const buildThermalHtml = (receipt: ThermalReceipt): string => {
   const { lines, discount } = getThermalPricing(items, receipt.type);
   const hideRate = isCustomerSale(receipt.type, receipt.customerName);
 
+  const dueLine = billDueLine(receipt);
   const itemsHtml = lines.map(it => `
     <tr>
       <td class="item-name">${escapeHtml(it.itemName)}</td>
@@ -133,6 +140,7 @@ export const buildThermalHtml = (receipt: ThermalReceipt): string => {
     <div class="divider"></div>
   ` : ''}
   <div class="center total">TOTAL: Rs. ${totalAmount.toFixed(2)}</div>
+  ${dueLine ? `<div class="center">${dueLine}</div>` : ''}
   <div class="center">Items: ${items.length}</div>
   <div class="divider"></div>
   <div class="center receipt-footer">
@@ -332,6 +340,7 @@ export const printToRawBT = (
   let dateStr = '';
   let invoiceNumber = '';
   let receiptType: ThermalReceipt['type'] = type;
+  let dueLine = '';
   let customerName: ThermalReceipt['customerName'];
 
   const isRowsCall = Array.isArray(rowsOrReceipt);
@@ -370,12 +379,13 @@ export const printToRawBT = (
     receiptItems = receipt.items;
     receiptType = receipt.type;
     customerName = receipt.customerName;
+    dueLine = billDueLine(receipt);
     totalAmount = receipt.totalAmount;
     dateStr = receipt.date || '';
     invoiceNumber = getInvoiceNumber(receipt);
   }
 
-  const escPos = generateESCPOSText(invoiceNumber, dateStr, receiptItems, totalAmount, receiptType, customerName);
+  const escPos = generateESCPOSText(invoiceNumber, dateStr, receiptItems, totalAmount, receiptType, customerName, dueLine);
   const rawbtUrl = `intent://print?text=${encodeURIComponent(escPos)}#Intent;scheme=rawbt;package=ru.a402d.rawbtprinter;end`;
 
   try {
@@ -396,6 +406,7 @@ function generateESCPOSText(
   total: number,
   type: ThermalReceipt['type'],
   customerName: ThermalReceipt['customerName'],
+  dueLine: string,
 ): string {
   const ESC = '\x1B';
   const INIT = ESC + '@';
@@ -435,6 +446,7 @@ function generateESCPOSText(
     r += '--------------------------------\n';
   }
   r += CENTER + `TOTAL: Rs. ${total.toFixed(2)}\n`;
+  if (dueLine) r += dueLine + '\n';
   r += `Items: ${items.length}\n\n`;
   r += RECEIPT_FOOTER_LINES.join('\n') + FONT_NORMAL + '\n\n\n';
   r += CUT;
