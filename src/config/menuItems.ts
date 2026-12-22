@@ -19,7 +19,7 @@ export const allMenuItems: MenuItem[] = [
   { name: 'Sales', path: '/sales', icon: ShoppingCart, minRole: 'user' },
   { name: 'Purchase', path: '/purchase', icon: Package, minRole: 'user' },
   { name: 'Accounts', path: '/accounts', icon: Landmark, minRole: 'admin', children: [
-    { name: 'Customers', path: '/customers', icon: Users, minRole: 'admin' },
+    { name: 'Bazar Bill', path: '/customers', icon: Users, minRole: 'admin' },
     { name: 'Suppliers', path: '/suppliers', icon: Truck, minRole: 'admin' },
     { name: 'Day Book', path: '/day-book', icon: BookOpen, minRole: 'admin' },
     { name: 'Ledger', path: '/ledger', icon: BookText, minRole: 'admin' },

@@ -1,35 +1,71 @@
-// @ts-nocheck -- migrated legacy code; predates this project's strict type settings
-import React, { useState, useMemo } from 'react';
+import { useState, useMemo } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { useAuth } from '@/contexts/AuthContext';
+import { receiptService } from '@/services/receiptService';
+import { shopDate, summarizeBills } from '@/utils/bazarBill';
+import { useToast } from '@/hooks/use-toast';
 import { useCustomers } from '@/contexts/CustomersContext';
 import { useReceipts } from '@/contexts/ReceiptsContext';
 import { useNavigate } from '@/lib/router-compat';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Plus, Search, Phone, MapPin } from 'lucide-react';
+import { Plus, Search } from 'lucide-react';
 import { CustomerForm } from '@/components/customers/CustomerForm';
-import { DueAlert } from '@/components/customers/DueAlert';
 import { WhatsAppButton } from '@/components/WhatsAppButton';
+
+const money = (cents: number) => 'Rs. ' + (cents / 100).toLocaleString('en-LK', {
+  minimumFractionDigits: 2, maximumFractionDigits: 2,
+});
+
 
 const Customers = () => {
   const { customers, loading, addCustomer } = useCustomers();
-  const { receipts } = useReceipts();
+  const { refreshReceipts } = useReceipts();
   const navigate = useNavigate();
   const [search, setSearch] = useState('');
   const [showForm, setShowForm] = useState(false);
 
-  const customerDues = useMemo(() => {
-    const map: Record<string, { totalDue: number; nearestDueDate: string | null }> = {};
-    for (const r of receipts) {
-      if (r.customer_id && r.due_amount && r.due_amount > 0) {
-        if (!map[r.customer_id]) map[r.customer_id] = { totalDue: 0, nearestDueDate: null };
-        map[r.customer_id].totalDue += r.due_amount;
-        if (r.due_date && (!map[r.customer_id].nearestDueDate || r.due_date < map[r.customer_id].nearestDueDate!)) {
-          map[r.customer_id].nearestDueDate = r.due_date;
-        }
+  const { user } = useAuth();
+  const { toast } = useToast();
+  const [amounts, setAmounts] = useState<Record<string, string>>({});
+  const [saving, setSaving] = useState('');
+  const bills = useQuery({
+    queryKey: ['bazar-bills', user?.id],
+    queryFn: () => receiptService.getCustomerStatementReceipts(),
+    gcTime: 0,
+    refetchInterval: 60000,
+  });
+  const today = shopDate();
+  const accounts = useMemo(() => summarizeBills(bills.data ?? [], today), [bills.data, today]);
+
+  async function savePayment(id: string) {
+    const amount = Math.round(Number(amounts[id]) * 100);
+    const account = accounts.get(id);
+    if (saving || !account || !amount || amount < 0 || amount > account.due) return;
+    setSaving(id);
+    let remaining = amount;
+    try {
+      // Statement receipts are ordered oldest first.
+      for (const bill of account.open) {
+        const portion = Math.min(remaining, Math.round(bill.due_amount * 100));
+        if (!portion) continue;
+        await receiptService.payDue(bill.id, portion / 100, 'cash');
+        remaining -= portion;
+        if (!remaining) break;
       }
+      toast({ title: money(amount - remaining) + ' received' });
+    } catch {
+      toast({
+        title: 'Check payment history before retrying',
+        description: money(amount - remaining) + ' confirmed. The last payment could not be verified.',
+        variant: 'destructive',
+      });
+    } finally {
+      setAmounts(values => ({ ...values, [id]: '' }));
+      await Promise.allSettled([bills.refetch(), refreshReceipts()]);
+      setSaving('');
     }
-    return map;
-  }, [receipts]);
+  }
 
   const filtered = useMemo(() => {
     if (!search.trim()) return customers;
@@ -40,7 +76,7 @@ const Customers = () => {
   return (
     <div className="p-1 sm:p-4">
       <div className="flex items-center justify-between mb-3">
-        <h1 className="text-lg sm:text-xl font-bold text-foreground">Customers</h1>
+        <h1 className="text-lg sm:text-xl font-bold text-foreground">Bazar Bill</h1>
         <Button size="sm" onClick={() => setShowForm(true)} className="gap-1">
           <Plus className="h-4 w-4" /> Add
         </Button>
@@ -56,56 +92,73 @@ const Customers = () => {
         />
       </div>
 
-      {loading ? (
+      {bills.isError ? (
+        <Button onClick={() => bills.refetch()}>Retry loading balances</Button>
+      ) : loading || bills.isLoading ? (
         <p className="text-center text-muted-foreground py-8">Loading...</p>
       ) : filtered.length === 0 ? (
         <p className="text-center text-muted-foreground py-8">No customers found</p>
       ) : (
-        <div className="space-y-2">
-          {filtered.map(c => {
-            const due = customerDues[c.id];
-            return (
-              <div
-                key={c.id}
-                className={`p-3 rounded-lg border bg-card cursor-pointer hover:bg-accent/50 transition-colors ${
-                  due && due.totalDue > 0 && due.nearestDueDate && new Date(due.nearestDueDate) <= new Date()
-                    ? 'border-destructive/50'
-                    : due && due.totalDue > 0
-                    ? 'border-yellow-400/50'
-                    : ''
-                }`}
-                onClick={() => navigate(`/customers/${c.id}`)}
-              >
-                <div className="flex items-center justify-between">
-                  <div className="flex-1 min-w-0">
-                    <p className="font-medium text-foreground truncate">{c.name}</p>
-                    <div className="flex flex-wrap gap-2 mt-1 text-xs text-muted-foreground">
-                      {c.phone && (
-                        <span className="flex items-center gap-1"><Phone className="h-3 w-3" />{c.phone}</span>
+        <div className="overflow-x-auto rounded-lg border bg-card">
+          <table className="w-full min-w-[590px] text-sm tabular-nums">
+            <thead className="bg-muted text-muted-foreground">
+              <tr>
+                <th className="p-3 text-left">Customer Name</th>
+                <th className="p-3 text-right">Previous Balance</th>
+                <th className="p-3 text-left">Today Paid Amount</th>
+                <th className="p-3 text-right">Balance</th>
+              </tr>
+            </thead>
+            <tbody>
+              {filtered.map(c => {
+                const { due = 0, sales = 0, paid = 0, open = [] } = accounts.get(c.id) ?? {};
+                const value = amounts[c.id] ?? '';
+                return (
+                  <tr key={c.id} className="border-t hover:bg-muted/40">
+                    <td className="p-3">
+                      <button className="text-left font-semibold text-primary underline-offset-4 hover:underline"
+                        onClick={() => navigate('/customers/' + c.id)}>{c.name}</button>
+                      <div className="flex items-center gap-1 text-xs text-muted-foreground">
+                        {c.phone}
+                        {c.whatsapp_number && (
+                          <WhatsAppButton phone={c.whatsapp_number} message={'Hi ' + c.name}
+                            label="" size="icon" variant="ghost" />
+                        )}
+                      </div>
+                      {c.address && <div className="text-xs text-muted-foreground">{c.address}</div>}
+                    </td>
+                    <td className="p-3 text-right">
+                      {money(due + paid - sales)}
+                      {sales > 0 && <div className="text-xs text-muted-foreground">Today +{money(sales)}</div>}
+                    </td>
+                    <td className="p-3">
+                      <div className="font-medium">{money(paid)}</div>
+                      {due > 0 && (
+                        <form className="mt-1 flex gap-2" onSubmit={event => {
+                          event.preventDefault();
+                          void savePayment(c.id);
+                        }}>
+                          <Input aria-label={'Cash received from ' + c.name} placeholder="Cash amount"
+                            className="h-8 w-32" type="number" inputMode="decimal" min="0.01"
+                            max={due / 100} step="0.01" required disabled={saving === c.id}
+                            value={value} onChange={e => setAmounts({ ...amounts, [c.id]: e.target.value })} />
+                          <Button size="sm" disabled={!!saving || !value || bills.isFetching}>
+                            {saving === c.id ? 'Saving…' : 'Save'}
+                          </Button>
+                        </form>
                       )}
-                      {c.address && (
-                        <span className="flex items-center gap-1"><MapPin className="h-3 w-3" />{c.address}</span>
+                    </td>
+                    <td className="p-3 text-right font-semibold whitespace-nowrap">
+                      {money(due)}
+                      {open.some(bill => bill.due_date && bill.due_date <= today) && (
+                        <div className="text-xs text-destructive">Overdue</div>
                       )}
-                    </div>
-                  </div>
-                  <div className="flex items-center gap-2 ml-2">
-                    {due && due.totalDue > 0 && (
-                      <DueAlert dueAmount={due.totalDue} dueDate={due.nearestDueDate} />
-                    )}
-                    {c.whatsapp_number && (
-                      <WhatsAppButton
-                        phone={c.whatsapp_number}
-                        message={`Hi ${c.name}`}
-                        label=""
-                        size="icon"
-                        variant="ghost"
-                      />
-                    )}
-                  </div>
-                </div>
-              </div>
-            );
-          })}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
         </div>
       )}
 

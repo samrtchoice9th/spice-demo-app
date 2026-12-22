@@ -8,6 +8,16 @@ import { toast } from 'sonner';
 import { buildPaymentReceiptPdf, buildPaymentStatementPdf, sharePdf } from '@/utils/paymentReceiptPdf';
 
 interface Props {
+  historyReceipts?: Array<{
+    id: string;
+    customer_id: string | null;
+    supplier_id?: string | null;
+    date: string;
+    time: string | null;
+    totalAmount: number;
+    paid_amount: number | null;
+    due_amount: number;
+  }>;
   kind: 'customer' | 'supplier';
   contactId: string;
   contactName?: string;
@@ -24,8 +34,9 @@ interface Row {
 
 const fmtMethod = (m: string) => (m ? m.charAt(0).toUpperCase() + m.slice(1) : 'Cash');
 
-export const PaymentHistoryTable = ({ kind, contactId, contactName = '', phone }: Props) => {
-  const { receipts } = useReceipts();
+export const PaymentHistoryTable = ({ kind, contactId, contactName = '', phone, historyReceipts }: Props) => {
+  const { receipts: monthlyReceipts } = useReceipts();
+  const receipts = historyReceipts ?? monthlyReceipts;
   const [payments, setPayments] = useState<any[]>([]);
 
   useEffect(() => {

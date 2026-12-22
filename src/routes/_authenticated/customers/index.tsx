@@ -5,9 +5,9 @@ import { RoleProtectedRoute } from "@/components/RoleProtectedRoute";
 
 export const Route = createFileRoute("/_authenticated/customers/")({
   head: () => ({ meta: [
-    { title: `Customers · ${APP_NAME}` },
+    { title: `Bazar Bill · ${APP_NAME}` },
     { name: "description", content: `Customer accounts and balances for ${APP_NAME}.` },
-    { property: "og:title", content: `Customers · ${APP_NAME}` },
+    { property: "og:title", content: `Bazar Bill · ${APP_NAME}` },
     { property: "og:description", content: `Customer accounts and balances for ${APP_NAME}.` },
     { property: "og:type", content: "website" },
     { name: "twitter:card", content: "summary" },

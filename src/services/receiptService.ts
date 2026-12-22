@@ -5,6 +5,13 @@ import { Receipt, ReceiptItem } from '@/contexts/ReceiptsContext';
 
 const STATEMENT_PAGE_SIZE = 500;
 
+export type CustomerBill = CustomerStatementReceipt & {
+  time: string | null;
+  customer_id: string | null;
+  due_amount: number;
+  due_date: string | null;
+};
+
 export interface CustomerStatementReceipt {
   id: string;
   date: string;
@@ -37,13 +44,15 @@ async function extractEdgeError(error: any, fallback = 'Request failed'): Promis
 
 
 export const receiptService = {
-  async getCustomerStatementReceipts(customerId: string): Promise<CustomerStatementReceipt[]> {
-    const receipts: CustomerStatementReceipt[] = [];
+  async getCustomerStatementReceipts(customerId?: string): Promise<CustomerBill[]> {
+    const receipts: CustomerBill[] = [];
     for (let offset = 0; ; offset += STATEMENT_PAGE_SIZE) {
-      const { data, error } = await supabase
+      const query = supabase
         .from('receipts')
-        .select('id, date, total_amount, paid_amount, payments(amount, payment_method, created_at)')
-        .eq('customer_id', customerId)
+        .select('id, customer_id, due_amount, due_date, date, time, total_amount, paid_amount, payments(amount, payment_method, created_at)');
+      if (customerId) query.eq('customer_id', customerId);
+      else query.not('customer_id', 'is', null);
+      const { data, error } = await query
         .eq('type', 'sales')
         .eq('payments.payment_type', 'in')
         .order('date')

@@ -1,4 +1,5 @@
 // @ts-nocheck -- migrated legacy code; predates this project's strict type settings
+import { useQuery } from '@tanstack/react-query';
 import { APP_NAME } from '@/config/branding';
 import React, { useMemo, useState } from 'react';
 import { useParams, useNavigate } from '@/lib/router-compat';
@@ -19,7 +20,13 @@ const CustomerDetail = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const { customers, updateCustomer, deleteCustomer } = useCustomers();
-  const { receipts, payDue } = useReceipts();
+  const { payDue } = useReceipts();
+  const bills = useQuery({
+    queryKey: ['customer-bills', id],
+    queryFn: () => receiptService.getCustomerStatementReceipts(id),
+    enabled: Boolean(id),
+    gcTime: 0,
+  });
   const { toast } = useToast();
   const [showEdit, setShowEdit] = useState(false);
   const [exportingStatement, setExportingStatement] = useState(false);
@@ -28,18 +35,20 @@ const CustomerDetail = () => {
   const customer = customers.find(c => c.id === id);
 
   const { customerReceipts, totalPurchases, totalPaid, totalDue } = useMemo(() => {
-    const cr = receipts.filter(r => r.customer_id === id);
-    const tp = cr.reduce((sum, r) => sum + r.totalAmount, 0);
+    const cr = [...(bills.data ?? [])].reverse().map(bill => ({ ...bill, totalAmount: bill.total_amount }));
+    const tp = cr.reduce((sum, r) => sum + r.total_amount, 0);
     const tPaid = cr.reduce((sum, r) => sum + (r.paid_amount || 0), 0);
     const td = cr.reduce((sum, r) => sum + (r.due_amount || 0), 0);
     return { customerReceipts: cr, totalPurchases: tp, totalPaid: tPaid, totalDue: td };
-  }, [receipts, id]);
+  }, [bills.data]);
 
   const overdueReceipts = useMemo(() =>
     customerReceipts.filter(r => r.due_amount && r.due_amount > 0 && r.due_date && new Date(r.due_date) <= new Date()),
     [customerReceipts]
   );
 
+  if (bills.isLoading) return <p>Loading bills...</p>;
+  if (bills.isError) return <Button onClick={() => bills.refetch()}>Retry loading bills</Button>;
   if (!customer) {
     return (
       <div className="p-4 text-center">
@@ -121,7 +130,7 @@ const CustomerDetail = () => {
         )}
       </div>
 
-      <PaymentHistoryTable kind="customer" contactId={customer.id} contactName={customer.name} phone={customer.whatsapp_number || customer.phone} />
+      <PaymentHistoryTable historyReceipts={customerReceipts} kind="customer" contactId={customer.id} contactName={customer.name} phone={customer.whatsapp_number || customer.phone} />
       <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
         <h2 className="font-semibold text-foreground">Transactions</h2>
         <Button size="sm" variant="outline" className="gap-1" onClick={downloadStatement} disabled={exportingStatement}>
@@ -137,8 +146,8 @@ const CustomerDetail = () => {
             <div key={r.id} className="p-3 rounded-lg border bg-card">
               <div className="flex justify-between items-center">
                 <div>
-                  <span className="text-xs text-muted-foreground">{r.date} • {r.type}</span>
-                  <p className="text-sm font-medium">Rs. {r.totalAmount.toFixed(2)}</p>
+                  <span className="text-xs text-muted-foreground">{r.date} • sales</span>
+                  <p className="text-sm font-medium">Rs. {r.total_amount.toFixed(2)}</p>
                   {(r.paid_amount || 0) > 0 && (
                     <p className="text-xs text-muted-foreground">Paid: Rs.{(r.paid_amount || 0).toFixed(2)}</p>
                   )}
@@ -187,7 +196,10 @@ const CustomerDetail = () => {
           receiptId={payingReceipt.id}
           dueAmount={payingReceipt.due}
           receiptDate={payingReceipt.date}
-          onPay={payDue}
+          onPay={async (...args) => {
+            await payDue(...args);
+            await bills.refetch();
+          }}
         />
       )}
     </div>
