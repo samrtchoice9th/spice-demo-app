@@ -74,8 +74,9 @@ export const receiptService = {
   },
 
   async getReceiptsByMonth(year: number, month: number): Promise<Receipt[]> {
-    const { data: { user } } = await supabase.auth.getUser();
-    if (!user) throw new Error('User not authenticated');
+    const { data: { session }, error } = await supabase.auth.getSession();
+    if (error) throw error;
+    if (!session) throw new Error('User not authenticated');
 
     const startDate = `${year}-${String(month + 1).padStart(2, '0')}-01`;
     const nextMonth = month === 11 ? 0 : month + 1;
@@ -145,8 +146,9 @@ export const receiptService = {
   },
 
   async getAllReceipts(): Promise<Receipt[]> {
-    const { data: { user } } = await supabase.auth.getUser();
-    if (!user) throw new Error('User not authenticated');
+    const { data: { session }, error } = await supabase.auth.getSession();
+    if (error) throw error;
+    if (!session) throw new Error('User not authenticated');
 
     const { data: receiptsData, error: receiptsError } = await supabase
       .from('receipts')

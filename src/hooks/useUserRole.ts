@@ -1,5 +1,4 @@
-
-import { useState, useEffect } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
 
@@ -7,40 +6,33 @@ type AppRole = 'super_admin' | 'admin' | 'user';
 
 export const useUserRole = () => {
   const { user } = useAuth();
-  const [role, setRole] = useState<AppRole | null>(null);
-  const [loading, setLoading] = useState(true);
+  const userId = user?.id;
+  const { data, isLoading, isError } = useQuery({
+    queryKey: ['user-role', userId],
+    enabled: Boolean(userId),
+    retry: false,
+    staleTime: 30_000,
+    queryFn: async (): Promise<AppRole> => {
+      if (!userId) return 'user';
 
-  useEffect(() => {
-    if (!user) {
-      setRole(null);
-      setLoading(false);
-      return;
-    }
-
-    const fetchRole = async () => {
-      setLoading(true);
       const { data, error } = await supabase
         .from('user_roles')
         .select('role')
-        .eq('user_id', user.id)
+        .eq('user_id', userId)
         .limit(1)
-        .single();
+        .maybeSingle();
 
-      if (!error && data) {
-        setRole(data.role as AppRole);
-      } else {
-        setRole('user');
-      }
-      setLoading(false);
-    };
+      if (error) throw error;
+      const role = data?.role;
+      return role === 'super_admin' || role === 'admin' ? role : 'user';
+    },
+  });
 
-    fetchRole();
-  }, [user]);
-
+  const role = userId ? (isError ? 'user' : data ?? null) : null;
   return {
     role,
     isSuperAdmin: role === 'super_admin',
     isAdmin: role === 'super_admin' || role === 'admin',
-    loading,
+    loading: isLoading,
   };
 };
