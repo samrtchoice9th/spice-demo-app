@@ -28,7 +28,7 @@ describe('POS prices', () => {
     expect(parsePOSQuantity('500')).toBe(500);
   });
 
-  it('keeps the weight-adjusted rate and shows amount reductions in the summary', async () => {
+  it('keeps the weight-adjusted rate and shows amount reductions in the summary', () => {
     function SaleForm() {
       const pos = usePOSData('sales');
       const row = pos.rows[0];
@@ -46,8 +46,14 @@ describe('POS prices', () => {
     }
 
     render(<SaleForm />);
-    fireEvent.change(screen.getByPlaceholderText('Search item...'), { target: { value: 'Chilli' } });
-    const item = await screen.findByRole('button', { name: /Chilli Pieces.*2400\.00\/kg/ });
+    vi.useFakeTimers();
+    try {
+      fireEvent.change(screen.getByPlaceholderText('Search item...'), { target: { value: 'Chilli' } });
+      act(() => { vi.advanceTimersByTime(300); });
+    } finally {
+      vi.useRealTimers();
+    }
+    const item = screen.getByRole('button', { name: /Chilli Pieces.*2400\.00\/kg/ });
     fireEvent.mouseDown(item);
 
     const qty = screen.getByRole('textbox', { name: 'Quantity' });
