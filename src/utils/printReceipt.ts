@@ -53,7 +53,7 @@ const THERMAL_CSS = `
     margin: 0;
     padding: 3mm 2mm;
     font-family: Arial, 'Liberation Sans', sans-serif;
-    font-size: 14px;
+    font-size: 12px;
     line-height: 1.3;
     font-weight: 400;
     -webkit-print-color-adjust: exact;
@@ -61,27 +61,18 @@ const THERMAL_CSS = `
   }
   .center { text-align: center; }
   .xl     { font-size: 18px; }
-  .total  { font-size: 19px; white-space: nowrap; }
-  .sm     { font-size: 13px; }
-  .receipt-meta, .receipt-footer { font-size: 12px; }
+  .total { white-space: nowrap; margin-bottom: 2mm; }
   .customer { overflow-wrap: anywhere; }
   .row    { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 6px; }
   .divider{ border-top: 2px solid #000000; margin: 2mm 0; }
-  table   { width: 100%; border-collapse: collapse; }
-  th, td  { padding: 1.2mm 2px; font-size: 13px; vertical-align: top; }
+  table   { font-size: inherit; width: 100%; border-collapse: collapse; }
+  th, td  { padding: 1.2mm 2px; vertical-align: top; }
   th      { text-align: left; font-weight: 400; border-bottom: 2px solid #000000; }
   td      { border-bottom: 1px solid #000000; }
   .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
   .item-name { overflow-wrap: anywhere; }
-  .total-box {
-    border: 2px solid #000000;
-    padding: 2mm;
-    margin: 2mm 0;
-  }
   @container (max-width: 245px) {
-    th, td { font-size: clamp(11px, 5.7cqi, 13px); padding-inline: 1px; }
-    .total { font-size: clamp(14px, 8cqi, 19px); }
-    .total-box { padding-inline: 1mm; }
+    th, td { padding-inline: 1px; }
   }
 `;
 
@@ -109,9 +100,9 @@ export const buildThermalHtml = (receipt: ThermalReceipt): string => {
 <style>${THERMAL_CSS}</style>
 </head>
 <body>
-  ${RECEIPT_NAME_LINES.map(line => `<div class="center xl">${escapeHtml(line)}</div>`).join('')}
-  <div class="center sm">${escapeHtml(SHOP_ADDRESS)}</div>
-  <div class="center sm">${escapeHtml(SHOP_TELEPHONE)}</div>
+  ${RECEIPT_NAME_LINES.map((line, index) => `<div class="center${index === 0 ? ' xl' : ''}">${escapeHtml(line)}</div>`).join('')}
+  <div class="center">${escapeHtml(SHOP_ADDRESS)}</div>
+  <div class="center">${escapeHtml(SHOP_TELEPHONE)}</div>
   <div class="divider"></div>
   <div class="receipt-meta">
     <div>Invoice: ${invoiceNumber}</div>
@@ -134,8 +125,9 @@ export const buildThermalHtml = (receipt: ThermalReceipt): string => {
   ${discount > 0 ? `
     <div class="row"><span>Subtotal</span><span>Rs. ${(totalAmount + discount).toFixed(2)}</span></div>
     <div class="row"><span>Total Discount</span><span>-Rs. ${discount.toFixed(2)}</span></div>
+    <div class="divider"></div>
   ` : ''}
-  <div class="center total-box total">TOTAL: Rs. ${totalAmount.toFixed(2)}</div>
+  <div class="center total">TOTAL: Rs. ${totalAmount.toFixed(2)}</div>
   <div class="center">Items: ${items.length}</div>
   <div class="divider"></div>
   <div class="center receipt-footer">
@@ -412,14 +404,14 @@ function generateESCPOSText(
   const { lines, discount } = getThermalPricing(items, type);
 
   let r = INIT;
-  r += CENTER + RECEIPT_NAME_LINES.join('\n') + '\n';
+  r += CENTER + RECEIPT_NAME_LINES.join('\n' + FONT_SMALL) + '\n';
   r += CENTER + SHOP_ADDRESS + '\n' + SHOP_TELEPHONE + '\n';
   r += '--------------------------------\n';
-  r += LEFT + FONT_SMALL;
+  r += LEFT;
   r += `Invoice: ${invoiceNumber}\n`;
   if (customerName) r += `Customer: ${customerName.replace(/[\x00-\x1f\x7f]/g, ' ')}\n`;
   r += `Date: ${date}\n`;
-  r += FONT_NORMAL + '--------------------------------\n';
+  r += '--------------------------------\n';
   r += formatLine('ITEM', 'QTY', type === 'sales' ? 'RATE' : 'PRICE', 'AMT') + '\n';
   r += '--------------------------------\n';
   lines.forEach(it => {
@@ -430,11 +422,11 @@ function generateESCPOSText(
   if (discount > 0) {
     r += `Subtotal: Rs. ${(total + discount).toFixed(2)}\n`;
     r += `Total Discount: -Rs. ${discount.toFixed(2)}\n`;
+    r += '--------------------------------\n';
   }
   r += CENTER + `TOTAL: Rs. ${total.toFixed(2)}\n`;
-  r += '================================\n';
   r += `Items: ${items.length}\n\n`;
-  r += FONT_SMALL + RECEIPT_FOOTER_LINES.join('\n') + FONT_NORMAL + '\n\n\n';
+  r += RECEIPT_FOOTER_LINES.join('\n') + FONT_NORMAL + '\n\n\n';
   r += CUT;
   return r;
 }
