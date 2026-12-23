@@ -261,8 +261,8 @@ async function handleCreate(
     return jsonResponse({ error: `Paid amount (${effectivePaid}) cannot exceed total (${totalAmount})` }, 400);
   }
 
-  // Issue #1: Pre-validate stock for sales before any mutations
-  if (isSalesType(type)) {
+  // Sales may precede stock entries. Manual stock reductions still need available stock.
+  if (type !== "sales" && isSalesType(type)) {
     // Aggregate quantities per item in case same item appears multiple times
     const qtyByItem = new Map<string, number>();
     for (const item of items) {
@@ -405,44 +405,46 @@ async function handleUpdate(db: any, body: RequestBody, shopId: string | null, u
   }));
   const oldType = oldReceipt.type as string;
 
-  // 2. SIMULATE the net stock delta per product BEFORE touching the DB.
-  //    delta = -oldEffect + newEffect, aggregated by itemName.
-  const deltaByItem = new Map<string, number>();
-  for (const it of oldItems) {
-    deltaByItem.set(
-      it.itemName,
-      (deltaByItem.get(it.itemName) || 0) - getInventoryDelta(oldType, it.qty),
-    );
-  }
-  for (const it of items) {
-    deltaByItem.set(
-      it.itemName,
-      (deltaByItem.get(it.itemName) || 0) + getInventoryDelta(type!, it.qty),
-    );
-  }
-
-  // Fetch current stock for every affected product and check none would go negative
-  const affectedNames = Array.from(deltaByItem.keys());
-  const { data: affectedProducts } = await db
-    .from("products")
-    .select("name, current_stock")
-    .eq("shop_id", shopId)
-    .in("name", affectedNames);
-
-  const stockByName = new Map<string, number>(
-    (affectedProducts ?? []).map((p: any) => [p.name, Number(p.current_stock)]),
-  );
-
-  for (const [name, delta] of deltaByItem) {
-    const current = stockByName.get(name) ?? 0;
-    const simulated = current + delta;
-    if (simulated < 0) {
-      return jsonResponse(
-        {
-          error: `Insufficient stock for ${name}. Available: ${current}, edit would result in ${simulated}.`,
-        },
-        400,
+  if (type !== "sales") {
+    // 2. SIMULATE the net stock delta per product BEFORE touching the DB.
+    //    delta = -oldEffect + newEffect, aggregated by itemName.
+    const deltaByItem = new Map<string, number>();
+    for (const it of oldItems) {
+      deltaByItem.set(
+        it.itemName,
+        (deltaByItem.get(it.itemName) || 0) - getInventoryDelta(oldType, it.qty),
       );
+    }
+    for (const it of items) {
+      deltaByItem.set(
+        it.itemName,
+        (deltaByItem.get(it.itemName) || 0) + getInventoryDelta(type!, it.qty),
+      );
+    }
+
+    // Fetch current stock for every affected product and check none would go negative
+    const affectedNames = Array.from(deltaByItem.keys());
+    const { data: affectedProducts } = await db
+      .from("products")
+      .select("name, current_stock")
+      .eq("shop_id", shopId)
+      .in("name", affectedNames);
+
+    const stockByName = new Map<string, number>(
+      (affectedProducts ?? []).map((p: any) => [p.name, Number(p.current_stock)]),
+    );
+
+    for (const [name, delta] of deltaByItem) {
+      const current = stockByName.get(name) ?? 0;
+      const simulated = current + delta;
+      if (simulated < 0) {
+        return jsonResponse(
+          {
+            error: `Insufficient stock for ${name}. Available: ${current}, edit would result in ${simulated}.`,
+          },
+          400,
+        );
+      }
     }
   }
 

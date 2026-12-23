@@ -58,7 +58,15 @@ it('omits rates for customer sales and reconciles all discounts in the print sum
   expect(cells).toEqual(['Chilli Pieces', '500g', '1100.0']);
   expect(doc.querySelectorAll('tbody tr')).toHaveLength(discountedSale.items.length);
   expect(doc.querySelector('tbody')?.textContent).not.toContain('Discount');
-  expect(doc.body.textContent).toMatch(/SubtotalRs\. 2800\.00\s+Total Discount-Rs\. 120\.00\s+TOTAL: Rs\. 2680\.00/);
+  expect(doc.body.textContent).not.toMatch(/Subtotal|Discount/);
+  expect(doc.body.textContent).toContain('TOTAL: Rs. 2680.00');
+});
+
+it('keeps the discount summary on walk-in sales', () => {
+  const html = buildThermalHtml({ ...discountedSale, customerName: null });
+  expect(html).toContain('Subtotal');
+  expect(html).toContain('Total Discount');
+  expect(html).toContain('-Rs. 120.00');
 });
 
 it('prints customer sales without rates through RawBT', () => {
@@ -73,8 +81,7 @@ it('prints customer sales without rates through RawBT', () => {
   expect(payload).toContain('Date: 2026-12-14\n');
   expect(payload).not.toContain(receipt.time);
   expect(payload).toContain('Software by Ihsan Ai solution\n0775925383');
-  expect(payload.match(/Discount/g)).toHaveLength(1);
-  expect(payload).toContain('Subtotal: Rs. 2800.00\nTotal Discount: -Rs. 120.00\n');
+  expect(payload).not.toMatch(/Subtotal|Discount/);
   expect(payload).toContain('TOTAL: Rs. 2680.00\nDue Amount: Rs. 680.00');
 });
 

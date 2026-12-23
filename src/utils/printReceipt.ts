@@ -23,10 +23,6 @@ export const getInvoiceNumber = (receipt: { id?: string; invoiceNumber?: string 
   return 'INVM-000000';
 };
 
-function isCustomerSale(type: ThermalReceipt['type'], customerName: ThermalReceipt['customerName']) {
-  return type === 'sales' && Boolean(customerName?.trim());
-}
-
 function billDueLine(receipt: ThermalReceipt) {
   if (receipt.type !== 'sales' || !(receipt.customer_id || receipt.customerName?.trim())) return '';
   const due = receipt.due_amount ?? (receipt.totalAmount - (receipt.paid_amount ?? 0));
@@ -92,14 +88,14 @@ export const buildThermalHtml = (receipt: ThermalReceipt): string => {
   const items: ReceiptItem[] = receipt.items || [];
   const totalAmount = Number(receipt.totalAmount || 0);
   const { lines, discount } = getThermalPricing(items, receipt.type);
-  const hideRate = isCustomerSale(receipt.type, receipt.customerName);
 
   const dueLine = billDueLine(receipt);
+  const isBazarBill = Boolean(dueLine);
   const itemsHtml = lines.map(it => `
     <tr>
       <td class="item-name">${escapeHtml(it.itemName)}</td>
       <td class="num">${formatReceiptQuantity(Number(it.qty), it.unit)}</td>
-      ${hideRate ? '' : `<td class="num">${Number(it.rate).toFixed(1)}</td>`}
+      ${isBazarBill ? '' : `<td class="num">${Number(it.rate).toFixed(1)}</td>`}
       <td class="num">${Number(it.total).toFixed(1)}</td>
     </tr>
   `).join('');
@@ -127,14 +123,14 @@ export const buildThermalHtml = (receipt: ThermalReceipt): string => {
       <tr>
         <th>ITEM</th>
         <th class="num">QTY</th>
-        ${hideRate ? '' : `<th class="num">${receipt.type === 'sales' ? 'RATE' : 'PRICE'}</th>`}
+        ${isBazarBill ? '' : `<th class="num">${receipt.type === 'sales' ? 'RATE' : 'PRICE'}</th>`}
         <th class="num">AMT</th>
       </tr>
     </thead>
     <tbody>${itemsHtml}</tbody>
   </table>
   <div class="divider"></div>
-  ${discount > 0 ? `
+  ${!isBazarBill && discount > 0 ? `
     <div class="row"><span>Subtotal</span><span>Rs. ${(totalAmount + discount).toFixed(2)}</span></div>
     <div class="row"><span>Total Discount</span><span>-Rs. ${discount.toFixed(2)}</span></div>
     <div class="divider"></div>
@@ -415,11 +411,11 @@ function generateESCPOSText(
   const FONT_SMALL = ESC + 'M' + '\x01';
   const FONT_NORMAL = ESC + 'M' + '\x00';
   const CUT = ESC + 'i';
-  const hideRate = isCustomerSale(type, customerName);
-  const nameWidth = hideRate ? 17 : 13;
+  const isBazarBill = Boolean(dueLine);
+  const nameWidth = isBazarBill ? 17 : 13;
   const formatLine = (name: string, qty: string, price: string, amount: string) => {
     const prefix = `${name.padEnd(nameWidth)} ${qty.padStart(6)}`;
-    const rate = hideRate ? '' : ` ${price.padStart(7)}`;
+    const rate = isBazarBill ? '' : ` ${price.padStart(7)}`;
     return `${prefix}${rate} ${amount.padStart(7)}`;
   };
   const { lines, discount } = getThermalPricing(items, type);
@@ -440,7 +436,7 @@ function generateESCPOSText(
     r += formatLine(name, formatReceiptQuantity(Number(it.qty), it.unit), it.rate.toFixed(1), it.total.toFixed(1)) + '\n';
   });
   r += '--------------------------------\n';
-  if (discount > 0) {
+  if (!isBazarBill && discount > 0) {
     r += `Subtotal: Rs. ${(total + discount).toFixed(2)}\n`;
     r += `Total Discount: -Rs. ${discount.toFixed(2)}\n`;
     r += '--------------------------------\n';
