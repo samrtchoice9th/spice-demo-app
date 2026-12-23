@@ -105,10 +105,12 @@ export const useRawBTPrinter = () => {
     content += commands.alignCenter;
     content += commands.boldOn;
     content += commands.doubleHeight;
-    content += RECEIPT_NAME_LINES.join(commands.feed);
+    content += RECEIPT_NAME_LINES[0].split('').join(' ');
     content += commands.feed;
     content += commands.normalSize;
     content += commands.boldOff;
+    content += ESC + 'M' + '\x01';
+    content += RECEIPT_NAME_LINES[1] + commands.feed;
     content += SHOP_ADDRESS;
     content += commands.feed;
     content += SHOP_TELEPHONE;

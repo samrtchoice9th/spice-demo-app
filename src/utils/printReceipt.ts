@@ -59,14 +59,23 @@ const THERMAL_CSS = `
     margin: 0;
     padding: 3mm 2mm;
     font-family: Arial, 'Liberation Sans', sans-serif;
-    font-size: 12px;
+    font-size: 11px;
     line-height: 1.3;
     font-weight: 400;
     -webkit-print-color-adjust: exact;
     print-color-adjust: exact;
   }
   .center { text-align: center; }
-  .xl     { font-size: 18px; }
+  .shop-name {
+    font: bold 18px/1.3 Rockwell, 'Courier New', 'Liberation Mono', monospace;
+    letter-spacing: 0.14em;
+    padding-left: 0.14em;
+  }
+  .address {
+    font-size: 9px;
+    font-size: min(9px, 5.1cqi);
+    white-space: nowrap;
+  }
   .total { white-space: nowrap; margin-bottom: 2mm; }
   .customer { overflow-wrap: anywhere; }
   .row    { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 6px; }
@@ -108,8 +117,8 @@ export const buildThermalHtml = (receipt: ThermalReceipt): string => {
 <style>${THERMAL_CSS}</style>
 </head>
 <body>
-  ${RECEIPT_NAME_LINES.map((line, index) => `<div class="center${index === 0 ? ' xl' : ''}">${escapeHtml(line)}</div>`).join('')}
-  <div class="center">${escapeHtml(SHOP_ADDRESS)}</div>
+  ${RECEIPT_NAME_LINES.map((line, index) => `<div class="center${index === 0 ? ' shop-name' : ''}">${escapeHtml(line)}</div>`).join('')}
+  <div class="center address">${escapeHtml(SHOP_ADDRESS)}</div>
   <div class="center">${escapeHtml(SHOP_TELEPHONE)}</div>
   <div class="divider"></div>
   <div class="receipt-meta">
@@ -421,7 +430,8 @@ function generateESCPOSText(
   const { lines, discount } = getThermalPricing(items, type);
 
   let r = INIT;
-  r += CENTER + RECEIPT_NAME_LINES.join('\n' + FONT_SMALL) + '\n';
+  r += CENTER + ESC + 'E1' + RECEIPT_NAME_LINES[0].split('').join(' ') + ESC + 'E0' + '\n';
+  r += FONT_SMALL + RECEIPT_NAME_LINES[1] + '\n';
   r += CENTER + SHOP_ADDRESS + '\n' + SHOP_TELEPHONE + '\n';
   r += '--------------------------------\n';
   r += LEFT;
