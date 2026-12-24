@@ -63,7 +63,7 @@ const THERMAL_CSS = `
     margin: 0;
     padding: 3mm 2mm;
     font-family: Arial, 'Liberation Sans', sans-serif;
-    font-size: 12px;
+    font-size: 13px;
     line-height: 1.3;
     font-weight: 400;
     -webkit-print-color-adjust: exact;
