@@ -87,6 +87,7 @@ export const useRawBTPrinter = () => {
     // ESC/POS commands
     const commands = {
       init: ESC + '@',
+      alignRight: ESC + 'a' + '2',
       alignCenter: ESC + 'a' + '1',
       alignLeft: ESC + 'a' + '0',
       boldOn: ESC + 'E' + '1',
@@ -150,14 +151,10 @@ export const useRawBTPrinter = () => {
     // Total
     content += '--------------------------------';
     content += commands.feed;
-    content += commands.alignCenter;
-    content += commands.boldOn;
-    content += commands.doubleHeight;
+    content += commands.alignRight;
     content += `TOTAL: Rs.${receipt.totalAmount.toFixed(2)}`;
     content += commands.feed;
-    content += commands.normalSize;
-    content += commands.boldOff;
-    content += commands.feed;
+    content += commands.alignCenter;
     content += `Total Items: ${receipt.items.length}`;
     content += commands.feed;
     content += commands.feed;

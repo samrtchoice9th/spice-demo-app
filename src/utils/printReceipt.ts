@@ -59,7 +59,7 @@ const THERMAL_CSS = `
     margin: 0;
     padding: 3mm 2mm;
     font-family: Arial, 'Liberation Sans', sans-serif;
-    font-size: 11px;
+    font-size: 12px;
     line-height: 1.3;
     font-weight: 400;
     -webkit-print-color-adjust: exact;
@@ -67,7 +67,7 @@ const THERMAL_CSS = `
   }
   .center { text-align: center; }
   .shop-name {
-    font: bold 18px/1.3 Rockwell, 'Courier New', 'Liberation Mono', monospace;
+    font: bold 20px/1.3 Rockwell, 'Courier New', 'Liberation Mono', monospace;
     letter-spacing: 0.14em;
     padding-left: 0.14em;
   }
@@ -76,7 +76,7 @@ const THERMAL_CSS = `
     font-size: min(9px, 5.1cqi);
     white-space: nowrap;
   }
-  .total { white-space: nowrap; margin-bottom: 2mm; }
+  .total { padding-inline: 2px; margin-bottom: 2mm; }
   .customer { overflow-wrap: anywhere; }
   .row    { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 6px; }
   .divider{ border-top: 1px solid #000000; margin: 2mm 0; }
@@ -87,7 +87,7 @@ const THERMAL_CSS = `
   .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
   .item-name { overflow-wrap: anywhere; }
   @container (max-width: 245px) {
-    th, td { padding-inline: 1px; }
+    th, td, .total { padding-inline: 1px; }
   }
 `;
 
@@ -144,7 +144,7 @@ export const buildThermalHtml = (receipt: ThermalReceipt): string => {
     <div class="row"><span>Total Discount</span><span>-Rs. ${discount.toFixed(2)}</span></div>
     <div class="divider"></div>
   ` : ''}
-  <div class="center total">TOTAL: Rs. ${totalAmount.toFixed(2)}</div>
+  <div class="num total">TOTAL: Rs. ${totalAmount.toFixed(2)}</div>
   ${dueLine ? `<div class="center">${dueLine}</div>` : ''}
   <div class="center">Items: ${items.length}</div>
   <div class="divider"></div>
@@ -416,6 +416,7 @@ function generateESCPOSText(
   const ESC = '\x1B';
   const INIT = ESC + '@';
   const CENTER = ESC + 'a' + '\x01';
+  const RIGHT = ESC + 'a' + '\x02';
   const LEFT = ESC + 'a' + '\x00';
   const FONT_SMALL = ESC + 'M' + '\x01';
   const FONT_NORMAL = ESC + 'M' + '\x00';
@@ -451,7 +452,8 @@ function generateESCPOSText(
     r += `Total Discount: -Rs. ${discount.toFixed(2)}\n`;
     r += '--------------------------------\n';
   }
-  r += CENTER + `TOTAL: Rs. ${total.toFixed(2)}\n`;
+  r += RIGHT + `TOTAL: Rs. ${total.toFixed(2)}\n`;
+  r += CENTER;
   if (dueLine) r += dueLine + '\n';
   r += `Items: ${items.length}\n\n`;
   r += RECEIPT_FOOTER_LINES.join('\n') + FONT_NORMAL + '\n\n\n';

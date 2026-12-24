@@ -82,7 +82,7 @@ it('prints customer sales without rates through RawBT', () => {
   expect(payload).not.toContain(receipt.time);
   expect(payload).toContain('Software by Ihsan Ai solution\n0775925383');
   expect(payload).not.toMatch(/Subtotal|Discount/);
-  expect(payload).toContain('TOTAL: Rs. 2680.00\nDue Amount: Rs. 680.00');
+  expect(payload).toContain('\x1ba\x02TOTAL: Rs. 2680.00\n\x1ba\x01Due Amount: Rs. 680.00');
 });
 
 it('keeps purchase prices per unit and only shows discounts when a sale has one', () => {
