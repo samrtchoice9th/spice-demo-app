@@ -1,3 +1,5 @@
+import { useState } from 'react';
+import { receiptService } from '@/services/receiptService';
 import { useToast } from '@/hooks/use-toast';
 import { printDesktopReceipt, printToRawBT as printToRawBTUtil } from '@/utils/printReceipt';
 
@@ -13,30 +15,38 @@ export const useReceiptPrintHandler = () => {
 
   const isAndroid = () => /Android/i.test(navigator.userAgent);
 
-  const printReceipt = (receipt: any) => {
+  const [printing, setPrinting] = useState(false);
+  const printReceipt = async (receipt: any) => {
+    if (printing) return false;
     if (!receipt || !receipt.items || receipt.items.length === 0) {
       toast({
         title: 'No items',
         description: 'This receipt has no items to print.',
         variant: 'destructive',
       });
-      return;
+      return false;
     }
 
-    if (isAndroid()) {
-      printToRawBTUtil(receipt);
-      return;
-    }
-
+    setPrinting(true);
     try {
-      printDesktopReceipt(receipt);
+      let printable = receipt;
+      if (receipt.type === 'sales' && receipt.customer_id) {
+        const balance = await receiptService.getBillBalance(receipt.customer_id, receipt.id);
+        printable = { ...receipt, ...balance };
+      }
+      if (isAndroid()) return printToRawBTUtil(printable);
+      printDesktopReceipt(printable);
+      return true;
     } catch (err) {
-      console.error('Desktop print failed:', err);
+      console.error('Receipt print failed:', err);
       toast({
         title: 'Print failed',
-        description: 'Unable to open print dialog. Please check your printer.',
+        description: 'Check your connection and printer, then retry printing the saved bill.',
         variant: 'destructive',
       });
+      return false;
+    } finally {
+      setPrinting(false);
     }
   };
 
@@ -44,6 +54,7 @@ export const useReceiptPrintHandler = () => {
   const PrintPreviewComponent = () => null;
 
   return {
+    printing,
     printReceipt,
     checkPrinterAndPrint: printReceipt,
     printToRawBT: printReceipt,

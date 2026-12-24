@@ -98,3 +98,25 @@ it("paginates the customer sales and any overflow of payments on a single receip
   expect(receipts).toHaveLength(501);
   expect(receipts[0]?.payments).toHaveLength(501);
 });
+
+it("separates older outstanding bills from the printed sale and excludes later sales", async () => {
+  const query = {
+    select: vi.fn().mockReturnThis(),
+    eq: vi.fn().mockReturnThis(),
+    order: vi.fn().mockReturnThis(),
+    range: vi.fn().mockResolvedValue({
+      data: [
+        { id: "old", due_amount: 3000 },
+        { id: "printed", due_amount: 5200 },
+        { id: "later", due_amount: 900 },
+      ],
+      error: null,
+    }),
+  };
+  from.mockReturnValue(query);
+  expect(await receiptService.getBillBalance("customer", "printed")).toEqual({
+    previousDue: 3000, due_amount: 5200,
+  });
+  expect(query.eq).toHaveBeenCalledWith("customer_id", "customer");
+  await expect(receiptService.getBillBalance("customer", "missing")).rejects.toThrow();
+});

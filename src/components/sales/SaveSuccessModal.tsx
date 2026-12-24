@@ -21,15 +21,15 @@ interface SaveSuccessModalProps {
 export const SaveSuccessModal: React.FC<SaveSuccessModalProps> = ({
   open, onClose, receipt, customerName, customerWhatsApp,
 }) => {
-  const { printReceipt } = useReceiptPrintHandler();
+  const { printReceipt, printing } = useReceiptPrintHandler();
   if (!receipt) return null;
 
   const { type, items, totalAmount, date, time, paid_amount: paidAmount = 0, due_amount: dueAmount = 0 } = receipt;
   const label = type === 'purchase' ? 'Purchase' : 'Sale';
 
-  const handlePrint = () => {
-    printReceipt({ ...receipt, customerName: type === 'sales' ? customerName ?? null : null });
-    onClose();
+  const handlePrint = async () => {
+    const printed = await printReceipt({ ...receipt, customerName: type === 'sales' ? customerName ?? null : null });
+    if (printed) onClose();
   };
 
   const receiptHeader = [
@@ -64,7 +64,7 @@ export const SaveSuccessModal: React.FC<SaveSuccessModalProps> = ({
           {customerWhatsApp && (
             <WhatsAppButton phone={customerWhatsApp} message={receiptText} label="WhatsApp" />
           )}
-          <Button onClick={handlePrint} className="gap-1">
+          <Button disabled={printing} onClick={handlePrint} className="gap-1">
             <Printer className="h-4 w-4" /> Print
           </Button>
         </DialogFooter>

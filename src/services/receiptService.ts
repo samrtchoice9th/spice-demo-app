@@ -44,6 +44,28 @@ async function extractEdgeError(error: any, fallback = 'Request failed'): Promis
 
 
 export const receiptService = {
+  async getBillBalance(customerId: string, receiptId: string) {
+    let previousCents = 0;
+    for (let offset = 0; ; offset += STATEMENT_PAGE_SIZE) {
+      const { data, error } = await supabase.from('receipts')
+        .select('id, due_amount')
+        .eq('customer_id', customerId)
+        .eq('type', 'sales')
+        .order('date')
+        .order('created_at')
+        .order('id')
+        .range(offset, offset + STATEMENT_PAGE_SIZE - 1);
+      if (error) throw error;
+      for (const bill of data) {
+        if (bill.id === receiptId) {
+          return { previousDue: previousCents / 100, due_amount: Number(bill.due_amount) };
+        }
+        previousCents += Math.round(Number(bill.due_amount) * 100);
+      }
+      if (data.length < STATEMENT_PAGE_SIZE) throw new Error('Bill missing from customer history');
+    }
+  },
+
   async getCustomerStatementReceipts(customerId?: string): Promise<CustomerBill[]> {
     const receipts: CustomerBill[] = [];
     for (let offset = 0; ; offset += STATEMENT_PAGE_SIZE) {

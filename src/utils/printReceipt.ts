@@ -4,7 +4,7 @@ import { APP_NAME, RECEIPT_NAME_LINES, SHOP_ADDRESS, SHOP_TELEPHONE } from '@/co
 import { formatReceiptQuantity, lineAmount, lineDiscount, roundMoney } from '@/lib/pos-pricing';
 
 type ThermalReceipt = Pick<Receipt, 'date' | 'time' | 'items' | 'totalAmount'> &
-  Partial<Pick<Receipt, 'id' | 'type' | 'due_amount' | 'paid_amount' | 'customer_id'>> & { invoiceNumber?: string; customerName?: string | null };
+  Partial<Pick<Receipt, 'id' | 'type' | 'due_amount' | 'paid_amount' | 'customer_id'>> & { previousDue?: number; invoiceNumber?: string; customerName?: string | null };
 
 const RECEIPT_FOOTER_LINES = [
   'Thank you for your business!',
@@ -23,10 +23,14 @@ export const getInvoiceNumber = (receipt: { id?: string; invoiceNumber?: string 
   return 'INVM-000000';
 };
 
-function billDueLine(receipt: ThermalReceipt) {
-  if (receipt.type !== 'sales' || !(receipt.customer_id || receipt.customerName?.trim())) return '';
-  const due = receipt.due_amount ?? (receipt.totalAmount - (receipt.paid_amount ?? 0));
-  return `Due Amount: Rs. ${Math.max(0, due).toFixed(2)}`;
+function billBalance(receipt: ThermalReceipt) {
+  if (receipt.type !== 'sales' || !(receipt.customer_id || receipt.customerName?.trim())) return null;
+  const previous = receipt.previousDue ?? 0;
+  const unpaid = Math.max(0, receipt.due_amount ?? (receipt.totalAmount - (receipt.paid_amount ?? 0)));
+  return {
+    due: `Due Amount: Rs. ${previous.toFixed(2)}`,
+    forward: `B/F: Rs. ${roundMoney(previous + unpaid).toFixed(2)}`,
+  };
 }
 
 const getThermalPricing = (items: ReceiptItem[], type: ThermalReceipt['type']) => {
@@ -98,8 +102,8 @@ export const buildThermalHtml = (receipt: ThermalReceipt): string => {
   const totalAmount = Number(receipt.totalAmount || 0);
   const { lines, discount } = getThermalPricing(items, receipt.type);
 
-  const dueLine = billDueLine(receipt);
-  const isBazarBill = Boolean(dueLine);
+  const balance = billBalance(receipt);
+  const isBazarBill = Boolean(balance);
   const itemsHtml = lines.map(it => `
     <tr>
       <td class="item-name">${escapeHtml(it.itemName)}</td>
@@ -145,7 +149,12 @@ export const buildThermalHtml = (receipt: ThermalReceipt): string => {
     <div class="divider"></div>
   ` : ''}
   <div class="num total">TOTAL: Rs. ${totalAmount.toFixed(2)}</div>
-  ${dueLine ? `<div class="center">${dueLine}</div>` : ''}
+  ${balance ? `
+    <div class="num total">${balance.due}</div>
+    <div class="divider"></div>
+    <div class="num total">${balance.forward}</div>
+    <div class="divider"></div>
+  ` : ''}
   <div class="center">Items: ${items.length}</div>
   <div class="divider"></div>
   <div class="center receipt-footer">
@@ -345,7 +354,7 @@ export const printToRawBT = (
   let dateStr = '';
   let invoiceNumber = '';
   let receiptType: ThermalReceipt['type'] = type;
-  let dueLine = '';
+  let balance: ReturnType<typeof billBalance> = null;
   let customerName: ThermalReceipt['customerName'];
 
   const isRowsCall = Array.isArray(rowsOrReceipt);
@@ -384,13 +393,13 @@ export const printToRawBT = (
     receiptItems = receipt.items;
     receiptType = receipt.type;
     customerName = receipt.customerName;
-    dueLine = billDueLine(receipt);
+    balance = billBalance(receipt);
     totalAmount = receipt.totalAmount;
     dateStr = receipt.date || '';
     invoiceNumber = getInvoiceNumber(receipt);
   }
 
-  const escPos = generateESCPOSText(invoiceNumber, dateStr, receiptItems, totalAmount, receiptType, customerName, dueLine);
+  const escPos = generateESCPOSText(invoiceNumber, dateStr, receiptItems, totalAmount, receiptType, customerName, balance);
   const rawbtUrl = `intent://print?text=${encodeURIComponent(escPos)}#Intent;scheme=rawbt;package=ru.a402d.rawbtprinter;end`;
 
   try {
@@ -411,7 +420,7 @@ function generateESCPOSText(
   total: number,
   type: ThermalReceipt['type'],
   customerName: ThermalReceipt['customerName'],
-  dueLine: string,
+  balance: ReturnType<typeof billBalance>,
 ): string {
   const ESC = '\x1B';
   const INIT = ESC + '@';
@@ -421,7 +430,7 @@ function generateESCPOSText(
   const FONT_SMALL = ESC + 'M' + '\x01';
   const FONT_NORMAL = ESC + 'M' + '\x00';
   const CUT = ESC + 'i';
-  const isBazarBill = Boolean(dueLine);
+  const isBazarBill = Boolean(balance);
   const nameWidth = isBazarBill ? 17 : 13;
   const formatLine = (name: string, qty: string, price: string, amount: string) => {
     const prefix = `${name.padEnd(nameWidth)} ${qty.padStart(6)}`;
@@ -453,8 +462,13 @@ function generateESCPOSText(
     r += '--------------------------------\n';
   }
   r += RIGHT + `TOTAL: Rs. ${total.toFixed(2)}\n`;
+  if (balance) {
+    r += balance.due + '\n';
+    r += '--------------------------------\n';
+    r += balance.forward + '\n';
+    r += '--------------------------------\n';
+  }
   r += CENTER;
-  if (dueLine) r += dueLine + '\n';
   r += `Items: ${items.length}\n\n`;
   r += RECEIPT_FOOTER_LINES.join('\n') + FONT_NORMAL + '\n\n\n';
   r += CUT;
