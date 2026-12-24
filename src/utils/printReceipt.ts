@@ -63,29 +63,33 @@ const THERMAL_CSS = `
     margin: 0;
     padding: 3mm 2mm;
     font-family: Arial, 'Liberation Sans', sans-serif;
-    font-size: 13px;
-    line-height: 1.3;
+    font-size: 12px;
+    line-height: 1.15;
     font-weight: 400;
     -webkit-print-color-adjust: exact;
     print-color-adjust: exact;
   }
   .center { text-align: center; }
   .shop-name {
-    font: bold 20px/1.3 Rockwell, 'Courier New', 'Liberation Mono', monospace;
+    font: bold 23px/1.1 Rockwell, 'Courier New', 'Liberation Mono', monospace;
     letter-spacing: 0.14em;
     padding-left: 0.14em;
   }
+  .mill-name { font-size: 13px; }
+  .receipt-meta, th { font-size: 11px; }
+  .invoice, .item-count, .receipt-footer { font-size: 9px; }
+  .grand-total { font-size: 14px; }
   .address {
     font-size: 9px;
     font-size: min(9px, 5.1cqi);
     white-space: nowrap;
   }
-  .total { padding-inline: 2px; margin-bottom: 2mm; }
+  .total { padding-inline: 2px; margin-bottom: 1px; }
   .customer { overflow-wrap: anywhere; }
   .row    { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 6px; }
-  .divider{ border-top: 1px solid #000000; margin: 2mm 0; }
+  .divider{ border-top: 1px solid #000000; margin: 1mm 0; }
   table   { font-size: inherit; width: 100%; border-collapse: collapse; }
-  th, td  { padding: 1.2mm 2px; vertical-align: top; }
+  th, td  { padding: 1px 2px; vertical-align: top; }
   th      { text-align: left; font-weight: 400; border-bottom: 1px solid #000000; }
   tbody tr:not(:last-child) td { border-bottom: 0.5px solid #000000; }
   .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
@@ -121,12 +125,12 @@ export const buildThermalHtml = (receipt: ThermalReceipt): string => {
 <style>${THERMAL_CSS}</style>
 </head>
 <body>
-  ${RECEIPT_NAME_LINES.map((line, index) => `<div class="center${index === 0 ? ' shop-name' : ''}">${escapeHtml(line)}</div>`).join('')}
+  ${RECEIPT_NAME_LINES.map((line, index) => `<div class="center${index === 0 ? ' shop-name' : ' mill-name'}">${escapeHtml(line)}</div>`).join('')}
   <div class="center address">${escapeHtml(SHOP_ADDRESS)}</div>
   <div class="center">${escapeHtml(SHOP_TELEPHONE)}</div>
   <div class="divider"></div>
   <div class="receipt-meta">
-    <div>Invoice: ${invoiceNumber}</div>
+    <div class="invoice">Invoice: ${invoiceNumber}</div>
     ${receipt.customerName ? `<div class="customer">Customer: ${escapeHtml(receipt.customerName)}</div>` : ''}
     <div>Date: ${escapeHtml(date)}</div>
   </div>
@@ -148,14 +152,14 @@ export const buildThermalHtml = (receipt: ThermalReceipt): string => {
     <div class="row"><span>Total Discount</span><span>-Rs. ${discount.toFixed(2)}</span></div>
     <div class="divider"></div>
   ` : ''}
-  <div class="num total">TOTAL: Rs. ${totalAmount.toFixed(2)}</div>
+  <div class="num total grand-total">TOTAL: Rs. ${totalAmount.toFixed(2)}</div>
   ${balance ? `
     <div class="num total">${balance.due}</div>
     <div class="divider"></div>
     <div class="num total">${balance.forward}</div>
     <div class="divider"></div>
   ` : ''}
-  <div class="center">Items: ${items.length}</div>
+  <div class="center item-count">Items: ${items.length}</div>
   <div class="divider"></div>
   <div class="center receipt-footer">
     ${RECEIPT_FOOTER_LINES.map(line => `<div>${escapeHtml(line)}</div>`).join('')}
