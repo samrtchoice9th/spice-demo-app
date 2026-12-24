@@ -23,6 +23,10 @@ export const getInvoiceNumber = (receipt: { id?: string; invoiceNumber?: string 
   return 'INVM-000000';
 };
 
+function receiptTime(time?: string) {
+  return time?.trim().replace(/^(\d{1,2}:\d{2}):\d{2}(?:\.\d+)?/, '$1') ?? '';
+}
+
 function billBalance(receipt: ThermalReceipt) {
   if (receipt.type !== 'sales' || !(receipt.customer_id || receipt.customerName?.trim())) return null;
   const previous = receipt.previousDue ?? 0;
@@ -87,6 +91,7 @@ const THERMAL_CSS = `
   .total { padding-inline: 2px; margin-bottom: 1px; }
   .customer { overflow-wrap: anywhere; }
   .row    { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 6px; }
+  .date-time { flex-wrap: nowrap; white-space: nowrap; font-size: min(11px, 5.8cqi); }
   .divider{ border-top: 1px solid #000000; margin: 1mm 0; }
   table   { font-size: inherit; width: 100%; border-collapse: collapse; }
   th, td  { padding: 1px 2px; vertical-align: top; }
@@ -102,6 +107,7 @@ const THERMAL_CSS = `
 export const buildThermalHtml = (receipt: ThermalReceipt): string => {
   const invoiceNumber = escapeHtml(getInvoiceNumber(receipt));
   const date = receipt.date || '';
+  const time = receiptTime(receipt.time);
   const items: ReceiptItem[] = receipt.items || [];
   const totalAmount = Number(receipt.totalAmount || 0);
   const { lines, discount } = getThermalPricing(items, receipt.type);
@@ -132,7 +138,10 @@ export const buildThermalHtml = (receipt: ThermalReceipt): string => {
   <div class="receipt-meta">
     <div class="invoice">Invoice: ${invoiceNumber}</div>
     ${receipt.customerName ? `<div class="customer">Customer: ${escapeHtml(receipt.customerName)}</div>` : ''}
-    <div>Date: ${escapeHtml(date)}</div>
+    <div class="row date-time">
+      <span>Date: ${escapeHtml(date)}</span>
+      ${time ? `<span>Time: ${escapeHtml(time)}</span>` : ''}
+    </div>
   </div>
   <div class="divider"></div>
   <table>
@@ -356,6 +365,7 @@ export const printToRawBT = (
   let receiptItems: ReceiptItem[] = [];
   let totalAmount = 0;
   let dateStr = '';
+  let timeStr = '';
   let invoiceNumber = '';
   let receiptType: ThermalReceipt['type'] = type;
   let balance: ReturnType<typeof billBalance> = null;
@@ -382,6 +392,7 @@ export const printToRawBT = (
 
     totalAmount = calculateTotal ? calculateTotal() : receiptItems.reduce((s, r) => s + r.total, 0);
     const now = new Date();
+    timeStr = now.toLocaleTimeString('en-GB', { timeZone: 'Asia/Colombo' });
     dateStr = now.toLocaleDateString('en-GB', { timeZone: 'Asia/Colombo' });
 
     if (addReceipt && type) {
@@ -399,11 +410,12 @@ export const printToRawBT = (
     customerName = receipt.customerName;
     balance = billBalance(receipt);
     totalAmount = receipt.totalAmount;
+    timeStr = receipt.time;
     dateStr = receipt.date || '';
     invoiceNumber = getInvoiceNumber(receipt);
   }
 
-  const escPos = generateESCPOSText(invoiceNumber, dateStr, receiptItems, totalAmount, receiptType, customerName, balance);
+  const escPos = generateESCPOSText(invoiceNumber, dateStr, receiptTime(timeStr), receiptItems, totalAmount, receiptType, customerName, balance);
   const rawbtUrl = `intent://print?text=${encodeURIComponent(escPos)}#Intent;scheme=rawbt;package=ru.a402d.rawbtprinter;end`;
 
   try {
@@ -420,6 +432,7 @@ export const printToRawBT = (
 function generateESCPOSText(
   invoiceNumber: string,
   date: string,
+  time: string,
   items: ReceiptItem[],
   total: number,
   type: ThermalReceipt['type'],
@@ -451,7 +464,8 @@ function generateESCPOSText(
   r += LEFT;
   r += `Invoice: ${invoiceNumber}\n`;
   if (customerName) r += `Customer: ${customerName.replace(/[\x00-\x1f\x7f]/g, ' ')}\n`;
-  r += `Date: ${date}\n`;
+  const dateLabel = `Date: ${date}`;
+  r += dateLabel + (time ? `Time: ${time}`.padStart(32 - dateLabel.length) : '') + '\n';
   r += '--------------------------------\n';
   r += formatLine('ITEM', 'QTY', type === 'sales' ? 'RATE' : 'PRICE', 'AMT') + '\n';
   r += '--------------------------------\n';

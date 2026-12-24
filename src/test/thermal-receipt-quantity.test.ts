@@ -51,7 +51,7 @@ it('omits rates for customer sales and reconciles all discounts in the print sum
   const cells = [...doc.querySelectorAll('tbody tr:first-child td')].map(cell => cell.textContent);
   expect(doc.querySelector('.customer')?.textContent).toBe('Customer: Mafaz & Sons');
   expect(doc.querySelector('.receipt-meta')?.textContent).toContain('Date: 2026-12-14');
-  expect(doc.body.textContent).not.toContain(receipt.time);
+  expect(doc.querySelector('.date-time')?.textContent).toContain('Time: 10:30 AM');
   expect([...doc.querySelectorAll('.receipt-footer > div')].slice(-2).map(line => line.textContent))
     .toEqual(['Software by Ihsan Ai solution', '0775925383']);
   expect([...doc.querySelectorAll('th')].map(cell => cell.textContent)).toEqual(['ITEM', 'QTY', 'AMT']);
@@ -80,8 +80,7 @@ it('prints customer sales without rates through RawBT', () => {
   const payload = decodeURIComponent(location.href.split('#')[0]?.split('text=')[1] ?? '');
   expect(payload).toMatch(/Chilli Pieces\s+500g\s+1100\.0(?!\d)\nTurmeric/);
   expect(payload).toContain('Customer: Mafaz & Sons\n');
-  expect(payload).toContain('Date: 2026-12-14\n');
-  expect(payload).not.toContain(receipt.time);
+  expect(payload).toContain('Date: 2026-12-14  Time: 10:30 AM\n');
   expect(payload).toContain('Software by Ihsan Ai solution\n0775925383');
   expect(payload).not.toMatch(/Subtotal|Discount/);
   expect(payload).toContain('\x1ba\x02TOTAL: Rs. 2680.00\nDue Amount: Rs. 3000.00');
