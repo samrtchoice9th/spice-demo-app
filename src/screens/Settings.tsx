@@ -1,5 +1,6 @@
 
 import React, { useState, useMemo } from 'react';
+import type { Product } from '@/services/productService';
 import { useProducts } from '@/contexts/ProductsContext';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { Button } from '@/components/ui/button';
@@ -25,10 +26,9 @@ const sampleThermalReceipt = {
 };
 
 const Settings = () => {
-  const { products, updateProduct, deleteProduct, loading } = useProducts();
+  const { products, deleteProduct, loading } = useProducts();
   const isMobile = useIsMobile();
-  const [editingProduct, setEditingProduct] = useState<any>(null);
-  const [editName, setEditName] = useState('');
+  const [editingProduct, setEditingProduct] = useState<Product | null>(null);
   const [itemSearch, setItemSearch] = useState('');
   const [showAddDialog, setShowAddDialog] = useState(false);
   const [deleteConfirmProduct, setDeleteConfirmProduct] = useState<any>(null);
@@ -44,29 +44,6 @@ const Settings = () => {
     return products.filter(p => p.name.toLowerCase().includes(q));
   }, [products, itemSearch]);
 
-  const handleEditProduct = async () => {
-    if (editingProduct && editName.trim()) {
-      const trimmed = editName.trim();
-      // Duplicate name check (case-insensitive, exclude self)
-      const isDuplicate = products.some(
-        p => p.id !== editingProduct.id && p.name.toLowerCase() === trimmed.toLowerCase()
-      );
-      if (isDuplicate) {
-        toast.error('An item with this name already exists.');
-        return;
-      }
-      try {
-        await updateProduct(editingProduct.id, { name: trimmed });
-        toast.success('Item name updated successfully!');
-        setEditingProduct(null);
-        setEditName('');
-      } catch (error) {
-        console.error('Error updating product:', error);
-        toast.error('Failed to update item name. Please try again.');
-      }
-    }
-  };
-
   const handleDeleteProduct = async () => {
     if (deleteConfirmProduct) {
       try {
@@ -80,10 +57,6 @@ const Settings = () => {
     }
   };
 
-  const startEditing = (product: any) => {
-    setEditingProduct(product);
-    setEditName(product.name);
-  };
 
 
 
@@ -176,7 +149,7 @@ const Settings = () => {
                     <div className="flex items-center justify-between">
                       <span className="text-sm font-semibold text-foreground">{product.name}</span>
                       <div className="flex items-center gap-2">
-                        <Button onClick={() => startEditing(product)} variant="outline" size="icon" className="h-10 w-10">
+                        <Button onClick={() => setEditingProduct(product)} variant="outline" size="icon" className="h-10 w-10">
                           <Edit2 size={18} />
                         </Button>
                         <Button onClick={() => setDeleteConfirmProduct(product)} variant="outline" size="icon" className="h-10 w-10 text-destructive hover:text-destructive">
@@ -221,7 +194,7 @@ const Settings = () => {
                         </td>
                         <td className="px-3 sm:px-6 py-4 whitespace-nowrap">
                           <div className="flex space-x-2">
-                            <Button onClick={() => startEditing(product)} variant="outline" size="icon" className="h-10 w-10">
+                            <Button onClick={() => setEditingProduct(product)} variant="outline" size="icon" className="h-10 w-10">
                               <Edit2 size={18} />
                             </Button>
                             <Button onClick={() => setDeleteConfirmProduct(product)} variant="outline" size="icon" className="h-10 w-10 text-destructive hover:text-destructive">
@@ -329,35 +302,9 @@ const Settings = () => {
 
 
 
-      {/* Edit Product Dialog */}
-      <Dialog open={!!editingProduct} onOpenChange={() => setEditingProduct(null)}>
-        <DialogContent className="sm:max-w-md">
-          <DialogHeader>
-            <DialogTitle>Edit Item</DialogTitle>
-          </DialogHeader>
-          <div className="space-y-4">
-            <div>
-              <label htmlFor="editName" className="block text-sm font-medium text-muted-foreground mb-2">
-                Item Name *
-              </label>
-              <input id="editName" type="text" value={editName} onChange={(e) => setEditName(e.target.value)}
-                onKeyDown={(e) => { if (e.key === 'Enter') handleEditProduct(); }}
-                className="w-full px-3 py-3 border border-input rounded-md focus:outline-none focus:ring-2 focus:ring-ring bg-background text-foreground"
-                placeholder="Enter item name"
-                autoFocus
-              />
-            </div>
-            <div className="flex justify-end space-x-2">
-              <Button variant="outline" onClick={() => setEditingProduct(null)}>
-                Cancel
-              </Button>
-              <Button onClick={handleEditProduct}>
-                Save Changes
-              </Button>
-            </div>
-          </div>
-        </DialogContent>
-      </Dialog>
+      {editingProduct && (
+        <AddItemDialog isOpen product={editingProduct} onClose={() => setEditingProduct(null)} />
+      )}
 
       {/* Add Item Dialog */}
       <AddItemDialog

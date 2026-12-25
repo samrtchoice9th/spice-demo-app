@@ -75,7 +75,9 @@ export const productService = {
         ...validatedData,
         updated_at: new Date().toISOString()
       })
-      .eq('id', id);
+      .eq('id', id)
+      .select('id')
+      .single();
 
     if (error) {
       console.error('Error updating product:', error);
